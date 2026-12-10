@@ -42,7 +42,7 @@ function updateHeader(state) {
   const badgeLabel = document.getElementById('connection-badge-label');
 
   const period = state.settings?.period || '2027';
-  const school = state.settings?.schoolName || 'SMA Negeri Nusantara';
+  const school = state.settings?.schoolName || 'SMPN 1 Bandar Seikijang';
 
   titleEl.textContent = `PEMIRA OSIS ${period}`;
   schoolEl.textContent = school;
@@ -101,10 +101,49 @@ function handleRouteChange() {
   }
 }
 
+function initHeaderFullscreenToggle() {
+  const btn = document.getElementById('btn-header-fullscreen');
+  const iconEnter = document.getElementById('icon-fs-enter');
+  const iconExit = document.getElementById('icon-fs-exit');
+  if (!btn) return;
+
+  if (typeof document.documentElement.requestFullscreen !== 'function') {
+    btn.hidden = true;
+    return;
+  }
+
+  const sync = () => {
+    const active = Boolean(document.fullscreenElement);
+    btn.setAttribute('aria-pressed', String(active));
+    btn.setAttribute('aria-label', active ? 'Keluar layar penuh' : 'Masuk layar penuh');
+    btn.title = active ? 'Keluar Layar Penuh' : 'Layar Penuh';
+    if (iconEnter) iconEnter.hidden = active;
+    if (iconExit) iconExit.hidden = !active;
+  };
+
+  btn.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      // Abaikan jika browser menolak perubahan fullscreen
+    } finally {
+      sync();
+    }
+  });
+
+  document.addEventListener('fullscreenchange', sync);
+  sync();
+}
+
 async function bootstrap() {
   initModernPolyfills();
   initDialogLightDismissFallback();
   initValidationAriaSync();
+  initHeaderFullscreenToggle();
   initPollingView();
   initAdminView();
 

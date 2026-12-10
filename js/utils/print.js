@@ -5,7 +5,7 @@
 import { el } from './dom.js';
 
 export function buildVoterCardElement(voter, settings) {
-  const schoolName = settings?.schoolName || 'SMA Negeri Nusantara';
+  const schoolName = settings?.schoolName || 'SMPN 1 Bandar Seikijang';
   const period = settings?.period || '2027';
 
   return el(
@@ -14,7 +14,12 @@ export function buildVoterCardElement(voter, settings) {
     el(
       'div',
       { className: 'voter-card-head' },
-      el('strong', null, `Kartu Pemilih · OSIS ${period}`),
+      el(
+        'div',
+        { className: 'voter-card-head-left' },
+        el('img', { src: './logo.png', alt: '', className: 'voter-card-logo', 'aria-hidden': 'true' }),
+        el('strong', null, `Kartu Pemilih · OSIS ${period}`),
+      ),
       el('span', null, schoolName),
     ),
     el(

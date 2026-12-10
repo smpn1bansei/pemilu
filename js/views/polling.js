@@ -642,20 +642,16 @@ function buildNisnStage(state) {
     showNumpad ? 'Sembunyikan Papan Angka' : 'Tampilkan Papan Angka Layar',
   );
 
-  const ballotIcon = createSvgIcon(
-    [
-      { tag: 'path', d: 'M5 12h14' },
-      { tag: 'path', d: 'M6 12v7a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-7' },
-      { tag: 'path', d: 'M9 7.5 11.2 9.7 15.5 5' },
-      { tag: 'rect', x: '4', y: '3', width: '16', height: '9', rx: '2' },
-    ],
-    26,
-  );
-
   return el(
     'div',
     { className: 'kiosk-nisn-card' },
-    el('div', { className: 'kiosk-emblem' }, ballotIcon),
+    el('img', {
+      src: './logo.png',
+      alt: `Logo ${settings.schoolName || 'SMPN 1 Bandar Seikijang'}`,
+      className: 'kiosk-logo-emblem',
+      width: '76',
+      height: '76',
+    }),
     el('h1', null, 'Masukkan NISN Anda'),
     el('p', { className: 'muted', style: { marginBottom: '0' } }, settings.title || 'Pemilihan OSIS 2027'),
     !settings.pollingOpen
@@ -856,9 +852,17 @@ function buildKioskShell(state) {
       el(
         'div',
         { className: 'kiosk-brand' },
+        el('img', {
+          src: './logo.png',
+          alt: '',
+          className: 'kiosk-topbar-logo',
+          width: '28',
+          height: '28',
+          'aria-hidden': 'true',
+        }),
         el('strong', null, `PEMIRA OSIS ${settings.period || '2027'}`),
         el('span', null, '·'),
-        el('span', null, settings.schoolName || 'SMA Negeri Nusantara'),
+        el('span', null, settings.schoolName || 'SMPN 1 Bandar Seikijang'),
       ),
       el(
         'button',

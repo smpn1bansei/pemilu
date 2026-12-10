@@ -298,6 +298,12 @@ async function ensureFirebaseInitialized() {
       ...defaults,
       updatedAt: fsMod.serverTimestamp(),
     });
+  } else if (settingsSnap.data().schoolName === 'SMA Negeri Nusantara') {
+    await fsMod.setDoc(
+      settingsRef,
+      { schoolName: 'SMPN 1 Bandar Seikijang', updatedAt: fsMod.serverTimestamp() },
+      { merge: true },
+    );
   }
 
   const candSnap = await fsMod.getDocs(fsMod.collection(db, 'candidates'));
@@ -339,9 +345,14 @@ async function initFirebaseMode() {
       (snap) => {
         if (snap.exists()) {
           const data = snap.data();
+          const schoolName =
+            !data.schoolName || data.schoolName === 'SMA Negeri Nusantara'
+              ? 'SMPN 1 Bandar Seikijang'
+              : data.schoolName;
           state.settings = {
             ...fallbackSettings,
             ...data,
+            schoolName,
             updatedAt: toMillis(data.updatedAt) || Date.now(),
           };
         } else {

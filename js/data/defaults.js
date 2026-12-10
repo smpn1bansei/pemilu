@@ -77,7 +77,7 @@ export async function hashPin(pin) {
 export async function createDefaultSettings() {
   return {
     title: 'Pemilihan Ketua & Wakil Ketua OSIS 2027',
-    schoolName: 'SMA Negeri Nusantara',
+    schoolName: 'SMPN 1 Bandar Seikijang',
     period: '2027',
     showLiveResult: true,
     showLiveProgress: true,

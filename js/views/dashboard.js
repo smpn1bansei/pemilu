@@ -369,7 +369,7 @@ export function renderDashboardView(container, state) {
         el(
           'p',
           { className: 'hero-subtitle' },
-          `${settings.schoolName || 'SMA Negeri Nusantara'} · Pantauan langsung pemungutan suara di bilik TPS sekolah.`,
+          `${settings.schoolName || 'SMPN 1 Bandar Seikijang'} · Pantauan langsung pemungutan suara di bilik TPS sekolah.`,
         ),
       ),
       el(

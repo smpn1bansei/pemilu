@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function electionExists() {
+      return exists(/databases/$(database)/documents/settings/election);
+    }
+
+    function electionSettings() {
+      return get(/databases/$(database)/documents/settings/election).data;
+    }
+
+    // Metadata pemilihan & toggle tampilan publik
+    match /settings/election {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    // Profil kandidat (tanpa jumlah suara)
+    match /candidates/{candidateId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    // Rekap perolehan suara: publik hanya bisa membaca jika showLiveResult = true
+    match /tallies/summary {
+      allow read: if isSignedIn() || (electionExists() && electionSettings().showLiveResult == true);
+      allow write: if isSignedIn();
+    }
+
+    // Progres partisipasi: publik hanya bisa membaca jika showLiveProgress = true
+    match /progress/summary {
+      allow read: if isSignedIn() || (electionExists() && electionSettings().showLiveProgress == true);
+      allow write: if isSignedIn();
+    }
+
+    // Daftar Pemilih Tetap (DPT): hanya dapat diakses laptop petugas/admin yang login
+    // Tidak menyimpan pilihan kandidat sehingga suara tetap rahasia
+    match /voters/{nisn} {
+      allow read, write: if isSignedIn();
+    }
+  }
+}

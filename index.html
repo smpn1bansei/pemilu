@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Aplikasi Pemilihan Ketua dan Wakil Ketua OSIS Periode 2027 berbasis web dengan mode bilik layar penuh, live result, live progress, import/export Excel, dan cetak kartu pemilih.">
+  <meta name="theme-color" content="#b91c1c">
+  <title>PEMIRA OSIS 2027 — Sistem Pemilihan Ketua &amp; Wakil Ketua OSIS</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Langsung ke konten utama</a>
+
+  <!-- Top Navigation (hidden in active kiosk polling mode & print) -->
+  <header id="site-header" class="site-header">
+    <div class="container header-inner">
+      <a href="#/dashboard" class="brand" aria-label="Beranda PEMIRA OSIS 2027">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14"></path>
+            <path d="M6 12v7a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-7"></path>
+            <path d="M9 7.5 11.2 9.7 15.5 5"></path>
+            <rect x="4" y="3" width="16" height="9" rx="2"></rect>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong id="header-brand-title">PEMIRA OSIS 2027</strong>
+          <small id="header-school-name">SMA Negeri Nusantara</small>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="Navigasi utama">
+        <a href="#/dashboard" class="nav-link" data-route="dashboard">Beranda</a>
+        <a href="#/polling" class="nav-link" data-route="polling">Polling</a>
+        <a href="#/admin" class="nav-link" data-route="admin">Admin</a>
+      </nav>
+
+      <div class="header-status">
+        <span id="connection-badge" class="status-pill status-pill--demo" title="Status koneksi database">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="connection-badge-label">Memuat…</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="main-content" class="main-content" tabindex="-1">
+    <section id="view-dashboard" class="app-view" aria-label="Dashboard Live Result dan Progress"></section>
+    <section id="view-polling" class="app-view" aria-label="Bilik Pemungutan Suara" hidden></section>
+    <section id="view-admin" class="app-view" aria-label="Panel Administrasi Panitia" hidden></section>
+  </main>
+
+  <footer id="site-footer" class="site-footer">
+    <div class="container footer-inner">
+      <p id="footer-copy">Panitia Pemilihan OSIS Periode 2027 · Langsung, Umum, Bebas, Rahasia, Jujur, dan Adil.</p>
+      <p class="footer-note">Suara dicatat terpisah dari identitas siswa untuk menjaga kerahasiaan pemilih.</p>
+    </div>
+  </footer>
+
+  <!-- Native Modal Dialog: Candidate Vision & Mission -->
+  <dialog id="dialog-manifesto" class="modal modal--wide" closedby="any" aria-labelledby="dialog-manifesto-title">
+    <div class="modal-header">
+      <h1 id="dialog-manifesto-title" class="modal-title">Visi &amp; Misi Kandidat</h1>
+      <form method="dialog">
+        <button type="submit" value="close" class="icon-btn" aria-label="Tutup dialog">✕</button>
+      </form>
+    </div>
+    <div id="dialog-manifesto-body" class="modal-body"></div>
+    <form method="dialog" class="modal-footer">
+      <button type="submit" value="close" class="btn btn--primary" autofocus>Tutup</button>
+    </form>
+  </dialog>
+
+  <!-- Native Modal Dialog: Ballot Vote Confirmation -->
+  <dialog id="dialog-vote-confirm" class="modal" aria-labelledby="dialog-vote-title">
+    <div class="modal-header">
+      <h1 id="dialog-vote-title" class="modal-title">Konfirmasi Pilihan Anda</h1>
+    </div>
+    <div id="dialog-vote-body" class="modal-body"></div>
+    <div id="dialog-vote-error" class="inline-alert inline-alert--error" hidden role="alert"></div>
+    <div class="modal-footer modal-footer--split">
+      <button type="button" id="btn-vote-cancel" class="btn btn--secondary" autofocus>Batal, Pilih Ulang</button>
+      <button type="button" id="btn-vote-submit" class="btn btn--primary btn--lg">Ya, Saya Yakin Memilih</button>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: Exit Kiosk Mode (Officer PIN) -->
+  <dialog id="dialog-kiosk-exit" class="modal modal--sm" aria-labelledby="dialog-kiosk-exit-title">
+    <div class="modal-header">
+      <h1 id="dialog-kiosk-exit-title" class="modal-title">Keluar Mode Bilik</h1>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="icon-btn" aria-label="Tutup dialog">✕</button>
+      </form>
+    </div>
+    <form id="form-kiosk-exit" class="modal-body" novalidate>
+      <p class="muted">Khusus petugas TPS. Masukkan PIN petugas untuk membuka kunci bilik dan kembali ke menu utama.</p>
+      <div class="field">
+        <label for="kiosk-pin-input">PIN Petugas</label>
+        <span id="kiosk-pin-hint" class="hint">Masukkan 4–8 digit PIN petugas yang aktif.</span>
+        <input
+          type="password"
+          id="kiosk-pin-input"
+          name="kioskPin"
+          inputmode="numeric"
+          autocomplete="off"
+          required
+          minlength="4"
+          maxlength="8"
+          pattern="[0-9]{4,8}"
+          enterkeyhint="done"
+          aria-describedby="kiosk-pin-hint"
+          data-error="kiosk-pin-error"
+          autofocus
+        >
+        <div id="kiosk-pin-error" class="error-msg">
+          <span role="img" aria-label="Galat">⚠</span> Masukkan PIN angka sebanyak 4 hingga 8 digit.
+        </div>
+      </div>
+      <div id="kiosk-pin-server-error" class="inline-alert inline-alert--error" hidden role="alert"></div>
+      <div class="modal-footer modal-footer--end">
+        <button type="button" id="btn-kiosk-exit-cancel" class="btn btn--secondary">Batal</button>
+        <button type="submit" class="btn btn--primary">Buka Kunci</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native Modal Dialog: Add / Edit Student -->
+  <dialog id="dialog-voter" class="modal modal--sm" aria-labelledby="dialog-voter-title">
+    <div class="modal-header">
+      <h1 id="dialog-voter-title" class="modal-title">Tambah Pemilih</h1>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="icon-btn" aria-label="Tutup dialog">✕</button>
+      </form>
+    </div>
+    <form id="form-voter" class="modal-body" novalidate>
+      <input type="hidden" id="voter-original-nisn" value="">
+      <div class="field">
+        <label for="voter-nisn-input">NISN</label>
+        <span id="voter-nisn-hint" class="hint">Tepat 10 digit angka (angka 0 di depan dipertahankan).</span>
+        <input
+          type="text"
+          id="voter-nisn-input"
+          name="nisn"
+          inputmode="numeric"
+          autocomplete="off"
+          spellcheck="false"
+          required
+          minlength="10"
+          maxlength="10"
+          pattern="[0-9]{10}"
+          enterkeyhint="next"
+          aria-describedby="voter-nisn-hint"
+          data-error="voter-nisn-error"
+          autofocus
+        >
+        <div id="voter-nisn-error" class="error-msg">
+          <span role="img" aria-label="Galat">⚠</span> NISN harus berisi tepat 10 digit angka (0–9).
+        </div>
+      </div>
+      <div class="field">
+        <label for="voter-name-input">Nama Lengkap</label>
+        <span id="voter-name-hint" class="hint">Sesuai daftar absensi atau kartu pelajar.</span>
+        <input
+          type="text"
+          id="voter-name-input"
+          name="fullName"
+          autocomplete="name"
+          required
+          minlength="2"
+          maxlength="120"
+          enterkeyhint="next"
+          aria-describedby="voter-name-hint"
+          data-error="voter-name-error"
+        >
+        <div id="voter-name-error" class="error-msg">
+          <span role="img" aria-label="Galat">⚠</span> Masukkan nama lengkap siswa (minimal 2 karakter).
+        </div>
+      </div>
+      <div class="field">
+        <label for="voter-class-input">Kelas</label>
+        <span id="voter-class-hint" class="hint">Contoh: X-1, XI IPA 2, atau XII TKJ 1.</span>
+        <input
+          type="text"
+          id="voter-class-input"
+          name="className"
+          autocomplete="off"
+          required
+          maxlength="40"
+          enterkeyhint="done"
+          aria-describedby="voter-class-hint"
+          data-error="voter-class-error"
+        >
+        <div id="voter-class-error" class="error-msg">
+          <span role="img" aria-label="Galat">⚠</span> Masukkan nama kelas siswa.
+        </div>
+      </div>
+      <div id="voter-form-server-error" class="inline-alert inline-alert--error" hidden role="alert"></div>
+      <div class="modal-footer modal-footer--end">
+        <button type="button" id="btn-voter-cancel" class="btn btn--secondary">Batal</button>
+        <button type="submit" id="btn-voter-save" class="btn btn--primary">Simpan Data</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native Modal Dialog: Edit Candidate -->
+  <dialog id="dialog-candidate" class="modal modal--wide" aria-labelledby="dialog-candidate-title">
+    <div class="modal-header">
+      <h1 id="dialog-candidate-title" class="modal-title">Edit Kandidat</h1>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="icon-btn" aria-label="Tutup dialog">✕</button>
+      </form>
+    </div>
+    <form id="form-candidate" class="modal-body" novalidate>
+      <input type="hidden" id="cand-id-input" value="">
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="cand-ketua-name">Nama Calon Ketua OSIS</label>
+          <input type="text" id="cand-ketua-name" required maxlength="100" data-error="cand-ketua-err" autofocus>
+          <div id="cand-ketua-err" class="error-msg"><span role="img" aria-label="Galat">⚠</span> Wajib diisi.</div>
+        </div>
+        <div class="field">
+          <label for="cand-ketua-class">Kelas Calon Ketua</label>
+          <input type="text" id="cand-ketua-class" required maxlength="40" data-error="cand-ketua-cls-err">
+          <div id="cand-ketua-cls-err" class="error-msg"><span role="img" aria-label="Galat">⚠</span> Wajib diisi.</div>
+        </div>
+        <div class="field">
+          <label for="cand-wakil-name">Nama Calon Wakil Ketua OSIS</label>
+          <input type="text" id="cand-wakil-name" required maxlength="100" data-error="cand-wakil-err">
+          <div id="cand-wakil-err" class="error-msg"><span role="img" aria-label="Galat">⚠</span> Wajib diisi.</div>
+        </div>
+        <div class="field">
+          <label for="cand-wakil-class">Kelas Calon Wakil</label>
+          <input type="text" id="cand-wakil-class" required maxlength="40" data-error="cand-wakil-cls-err">
+          <div id="cand-wakil-cls-err" class="error-msg"><span role="img" aria-label="Galat">⚠</span> Wajib diisi.</div>
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="cand-tagline">Slogan Singkat</label>
+          <input type="text" id="cand-tagline" maxlength="120" placeholder="Contoh: Bergerak Bersama, Berprestasi Nyata">
+        </div>
+        <div class="field">
+          <label for="cand-accent">Warna Identitas Kartu</label>
+          <input type="color" id="cand-accent" value="#1d4ed8" class="color-input">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="cand-photo-file">Foto Pasangan Calon (Otomatis Dikompresi)</label>
+        <span id="cand-photo-hint" class="hint">Unggah JPG/PNG/WebP atau tempel tautan foto di bawah. Foto unggahan diperkecil otomatis agar hemat kuota gratis Firebase Firestore.</span>
+        <div class="photo-editor">
+          <img id="cand-photo-preview" src="" alt="Pratinjau foto pasangan calon" class="photo-preview">
+          <div class="photo-editor-controls">
+            <input type="file" id="cand-photo-file" accept="image/*" aria-describedby="cand-photo-hint">
+            <input type="url" id="cand-photo-url" placeholder="Atau tempel URL foto (https://...)" aria-label="URL foto pasangan calon">
+            <button type="button" id="btn-cand-photo-reset" class="btn btn--ghost btn--sm">Gunakan Ilustrasi Bawaan</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="cand-vision">Visi</label>
+        <textarea id="cand-vision" rows="2" required maxlength="500" data-error="cand-vision-err"></textarea>
+        <div id="cand-vision-err" class="error-msg"><span role="img" aria-label="Galat">⚠</span> Visi wajib diisi.</div>
+      </div>
+
+      <div class="field">
+        <label for="cand-missions">Misi</label>
+        <span id="cand-missions-hint" class="hint">Tulis satu poin misi di setiap baris.</span>
+        <textarea id="cand-missions" rows="4" required aria-describedby="cand-missions-hint" data-error="cand-missions-err"></textarea>
+        <div id="cand-missions-err" class="error-msg"><span role="img" aria-label="Galat">⚠</span> Masukkan minimal satu poin misi.</div>
+      </div>
+
+      <div id="cand-form-server-error" class="inline-alert inline-alert--error" hidden role="alert"></div>
+      <div class="modal-footer modal-footer--end">
+        <button type="button" id="btn-cand-cancel" class="btn btn--secondary">Batal</button>
+        <button type="submit" id="btn-cand-save" class="btn btn--primary">Simpan Kandidat</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native Modal Dialog: Excel Import Preview -->
+  <dialog id="dialog-import" class="modal modal--wide" aria-labelledby="dialog-import-title">
+    <div class="modal-header">
+      <h1 id="dialog-import-title" class="modal-title">Pratinjau Import Data Siswa</h1>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="icon-btn" aria-label="Tutup dialog">✕</button>
+      </form>
+    </div>
+    <div id="dialog-import-body" class="modal-body"></div>
+    <div id="dialog-import-progress" class="import-progress" hidden>
+      <div class="progress-track"><div id="dialog-import-bar" class="progress-fill" style="width: 0%"></div></div>
+      <p id="dialog-import-status" class="muted"></p>
+    </div>
+    <div class="modal-footer modal-footer--end">
+      <button type="button" id="btn-import-cancel" class="btn btn--secondary">Batal</button>
+      <button type="button" id="btn-import-confirm" class="btn btn--primary">Import Sekarang</button>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: Generic Destructive / Action Confirm -->
+  <dialog id="dialog-confirm" class="modal modal--sm" aria-labelledby="dialog-confirm-title">
+    <div class="modal-header">
+      <h1 id="dialog-confirm-title" class="modal-title">Konfirmasi Tindakan</h1>
+    </div>
+    <div class="modal-body">
+      <p id="dialog-confirm-message"></p>
+      <div id="dialog-confirm-phrase-wrap" class="field" hidden>
+        <label for="dialog-confirm-phrase" id="dialog-confirm-phrase-label">Ketik frasa konfirmasi</label>
+        <input type="text" id="dialog-confirm-phrase" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <form method="dialog" class="modal-footer modal-footer--end">
+      <button type="submit" value="cancel" class="btn btn--secondary" autofocus>Batal</button>
+      <button type="submit" value="confirm" id="btn-confirm-ok" class="btn btn--danger">Lanjutkan</button>
+    </form>
+  </dialog>
+
+  <!-- Accessible Persistent Toast Notification Container -->
+  <div id="toast-region" class="toast-region" role="region" aria-label="Notifikasi"></div>
+
+  <!-- Fallback ARIA Live Region for browsers without document.ariaNotify() -->
+  <p class="visually-hidden">Pengumuman notifikasi</p>
+  <div id="toast-live-region" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Dedicated Print Target for A4 Voter Cards -->
+  <section id="print-sheet-root" class="print-sheet-root" aria-hidden="true"></section>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

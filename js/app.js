@@ -48,11 +48,11 @@ function updateHeader(state) {
 
   titleEl.textContent = `PEMIRA OSIS ${period}`;
   schoolEl.textContent = school;
-  footerCopy.textContent = `Panitia Pemilihan OSIS Periode ${period} · ${school} · LUBER JURDIL.`;
+  footerCopy.textContent = `Panitia Pemilihan OSIS Periode ${period} · ${school}.`;
 
   if (state.mode === 'firebase') {
     badge.className = 'status-pill status-pill--live';
-    badgeLabel.textContent = 'Firebase · Live';
+    badgeLabel.textContent = 'Live';
   } else {
     badge.className = 'status-pill status-pill--demo';
     badgeLabel.textContent = 'Mode Demo Lokal';
@@ -64,18 +64,10 @@ function updateHeader(state) {
     if (r === currentRoute) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
 
-    const inactive =
+    const hideLink =
       (r === 'polling' && isQuickCount) ||
       (r === 'quick-count' && !isQuickCount);
-    link.classList.toggle('nav-link--inactive', inactive);
-    if (inactive) {
-      link.title =
-        r === 'polling'
-          ? 'Mode Bilik Polling sedang nonaktif (Quick Count aktif)'
-          : 'Mode Quick Count sedang nonaktif (Bilik Polling aktif)';
-    } else {
-      link.removeAttribute('title');
-    }
+    link.hidden = hideLink;
   });
 }
 

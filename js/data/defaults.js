@@ -82,6 +82,8 @@ export async function createDefaultSettings() {
     votingMode: 'polling', // 'polling' | 'quickcount' (saling menonaktifkan)
     showLiveResult: true,
     showLiveProgress: true,
+    showCandidateTagline: true,
+    showCandidateVisionMission: true,
     pollingOpen: true,
     kioskExitPinHash: await hashPin(DEFAULT_KIOSK_PIN),
     updatedAt: Date.now(),

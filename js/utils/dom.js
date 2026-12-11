@@ -542,7 +542,7 @@ export function confirmDialog({
 /**
  * Menampilkan dialog Visi & Misi lengkap kandidat (read-only).
  */
-export function openManifestoDialog(candidate) {
+export function openManifestoDialog(candidate, { showTagline = true } = {}) {
   const dialog = document.getElementById('dialog-manifesto');
   const titleEl = document.getElementById('dialog-manifesto-title');
   const bodyEl = document.getElementById('dialog-manifesto-body');
@@ -577,7 +577,7 @@ export function openManifestoDialog(candidate) {
         ),
       ),
     ),
-    candidate.tagline
+    showTagline && candidate.tagline
       ? el('p', { className: 'cand-tagline' }, `“${candidate.tagline}”`)
       : null,
     el(

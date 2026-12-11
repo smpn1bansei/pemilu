@@ -128,7 +128,7 @@ function buildProgressSection(state) {
   );
 }
 
-function buildCandidateCard(candidate, { showVotes, votes, totalVotes, leadLabel }) {
+function buildCandidateCard(candidate, { showVotes, showTagline, showManifesto, votes, totalVotes, leadLabel }) {
   const num = String(candidate.number).padStart(2, '0');
   const accent = sanitizeHexColor(candidate.accentColor, '#1d4ed8');
   const photo = sanitizeImageUrl(candidate.photoUrl, getDefaultPhotoForNumber(candidate.number, accent));
@@ -172,7 +172,7 @@ function buildCandidateCard(candidate, { showVotes, votes, totalVotes, leadLabel
           el('span', { className: 'cand-person-class' }, candidate.wakilClass),
         ),
       ),
-      candidate.tagline ? el('p', { className: 'cand-tagline' }, `“${candidate.tagline}”`) : null,
+      showTagline && candidate.tagline ? el('p', { className: 'cand-tagline' }, `“${candidate.tagline}”`) : null,
       showVotes
         ? el(
             'div',
@@ -190,19 +190,21 @@ function buildCandidateCard(candidate, { showVotes, votes, totalVotes, leadLabel
             ),
           )
         : null,
-      el(
-        'div',
-        { style: { marginTop: showVotes ? '0.3rem' : 'auto', paddingTop: showVotes ? '0' : '0.4rem' } },
-        el(
-          'button',
-          {
-            type: 'button',
-            className: 'btn btn--secondary btn--sm btn--block',
-            onClick: () => openManifestoDialog(candidate),
-          },
-          'Lihat Visi & Misi',
-        ),
-      ),
+      showManifesto
+        ? el(
+            'div',
+            { style: { marginTop: showVotes ? '0.3rem' : 'auto', paddingTop: showVotes ? '0' : '0.4rem' } },
+            el(
+              'button',
+              {
+                type: 'button',
+                className: 'btn btn--secondary btn--sm btn--block',
+                onClick: () => openManifestoDialog(candidate, { showTagline }),
+              },
+              'Lihat Visi & Misi',
+            ),
+          )
+        : null,
     ),
   );
 }
@@ -210,6 +212,8 @@ function buildCandidateCard(candidate, { showVotes, votes, totalVotes, leadLabel
 function buildResultsSection(state) {
   const { settings, candidates, tallies } = state;
   const visible = Boolean(settings.showLiveResult);
+  const showTagline = settings.showCandidateTagline !== false;
+  const showManifesto = settings.showCandidateVisionMission !== false;
 
   if (!visible) {
     return el(
@@ -249,7 +253,14 @@ function buildResultsSection(state) {
           'div',
           { className: 'candidates-grid' },
           ...candidates.map((cand) =>
-            buildCandidateCard(cand, { showVotes: false, votes: 0, totalVotes: 0, leadLabel: '' }),
+            buildCandidateCard(cand, {
+              showVotes: false,
+              showTagline,
+              showManifesto,
+              votes: 0,
+              totalVotes: 0,
+              leadLabel: '',
+            }),
           ),
         ),
       ),
@@ -301,6 +312,8 @@ function buildResultsSection(state) {
         const isLeader = maxVotes > 0 && count === maxVotes;
         return buildCandidateCard(cand, {
           showVotes: true,
+          showTagline,
+          showManifesto,
           votes: count,
           totalVotes,
           leadLabel: isLeader ? leadText : '',
@@ -383,14 +396,6 @@ export function renderDashboardView(container, state) {
               : 'Pantauan langsung pemungutan suara di bilik TPS sekolah.'
           }`,
         ),
-      ),
-      el(
-        'div',
-        { className: 'row-wrap' },
-        isQuickCount
-          ? el('a', { href: '#/quick-count', className: 'btn btn--primary btn--lg' }, 'Buka Quick Count')
-          : el('a', { href: '#/polling', className: 'btn btn--primary btn--lg' }, 'Buka Bilik Polling'),
-        el('a', { href: '#/admin', className: 'btn btn--secondary btn--lg' }, 'Panel Admin'),
       ),
     ),
     buildProgressSection(state),

@@ -330,6 +330,8 @@ function buildNisnStage(state) {
 
 function buildBallotStage(state) {
   const { candidates, settings } = state;
+  const showTagline = settings.showCandidateTagline !== false;
+  const showManifesto = settings.showCandidateVisionMission !== false;
 
   const chooseCandidate = (cand) => {
     const accent = sanitizeHexColor(cand.accentColor, '#1d4ed8');
@@ -423,19 +425,21 @@ function buildBallotStage(state) {
                   el('span', { className: 'cand-person-class' }, cand.wakilClass),
                 ),
               ),
-              cand.tagline ? el('p', { className: 'cand-tagline' }, `“${cand.tagline}”`) : null,
+              showTagline && cand.tagline ? el('p', { className: 'cand-tagline' }, `“${cand.tagline}”`) : null,
               el(
                 'div',
                 { className: 'ballot-actions' },
-                el(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'btn btn--ghost btn--sm btn--block',
-                    onClick: () => openManifestoDialog(cand),
-                  },
-                  'Lihat Visi & Misi',
-                ),
+                showManifesto
+                  ? el(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'btn btn--ghost btn--sm btn--block',
+                        onClick: () => openManifestoDialog(cand, { showTagline }),
+                      },
+                      'Lihat Visi & Misi',
+                    )
+                  : null,
                 el(
                   'button',
                   {
@@ -532,6 +536,8 @@ export function renderQuickCountView(container, state, force = false) {
     title: state.settings.title,
     school: state.settings.schoolName,
     period: state.settings.period,
+    showTagline: state.settings.showCandidateTagline !== false,
+    showManifesto: state.settings.showCandidateVisionMission !== false,
     hasUser: Boolean(state.user),
     mode: state.mode,
     candSig,

@@ -164,6 +164,8 @@ function applyDemoDbToState(db) {
   state.settings = {
     ...db.settings,
     votingMode: db.settings.votingMode === 'quickcount' ? 'quickcount' : 'polling',
+    showCandidateTagline: db.settings.showCandidateTagline !== false,
+    showCandidateVisionMission: db.settings.showCandidateVisionMission !== false,
   };
   state.candidates = db.candidates.map((c) => ({ ...c, missions: [...(c.missions || [])] }));
   state.tallies = isAuthed || db.settings.showLiveResult ? { ...db.tallies } : null;
@@ -371,6 +373,8 @@ async function initFirebaseMode() {
             ...data,
             schoolName,
             votingMode,
+            showCandidateTagline: data.showCandidateTagline !== false,
+            showCandidateVisionMission: data.showCandidateVisionMission !== false,
             updatedAt: toMillis(data.updatedAt) || Date.now(),
           };
         } else {

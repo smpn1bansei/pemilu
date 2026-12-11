@@ -1195,6 +1195,32 @@ function buildAdminShell(state) {
     { className: 'tab-panel-inner' },
     el(
       'div',
+      { className: 'card stack-md' },
+      el(
+        'div',
+        { className: 'section-header', style: { marginBottom: '0' } },
+        el('h2', { className: 'section-title' }, 'Tampilan Informasi Kandidat'),
+        el('span', { className: 'small-text muted' }, 'Berlaku di Beranda, Bilik Polling, dan Quick Count.'),
+      ),
+      el(
+        'div',
+        { className: 'cand-visibility-bar' },
+        makeSwitch(
+          'sw-cand-tagline',
+          'Tampilkan Slogan Singkat',
+          'Memunculkan atau menyembunyikan slogan singkat pada kartu pasangan calon.',
+          'showCandidateTagline',
+        ),
+        makeSwitch(
+          'sw-cand-manifesto',
+          'Tampilkan Visi & Misi',
+          'Memunculkan atau menyembunyikan tombol Lihat Visi & Misi pada kartu kandidat.',
+          'showCandidateVisionMission',
+        ),
+      ),
+    ),
+    el(
+      'div',
       { className: 'section-header', style: { marginBottom: '0' } },
       el('h2', { className: 'section-title' }, 'Kelola 3 Pasangan Calon OSIS'),
       el('span', { className: 'small-text muted' }, 'Foto yang diunggah dikompresi otomatis agar ringan di Firebase Spark (gratis).'),
@@ -1486,6 +1512,12 @@ function updateSettingsFields(state) {
   if (!refs.sw_showLiveResult.disabled) refs.sw_showLiveResult.checked = Boolean(s.showLiveResult);
   if (!refs.sw_showLiveProgress.disabled) refs.sw_showLiveProgress.checked = Boolean(s.showLiveProgress);
   if (!refs.sw_pollingOpen.disabled) refs.sw_pollingOpen.checked = Boolean(s.pollingOpen);
+  if (refs.sw_showCandidateTagline && !refs.sw_showCandidateTagline.disabled) {
+    refs.sw_showCandidateTagline.checked = s.showCandidateTagline !== false;
+  }
+  if (refs.sw_showCandidateVisionMission && !refs.sw_showCandidateVisionMission.disabled) {
+    refs.sw_showCandidateVisionMission.checked = s.showCandidateVisionMission !== false;
+  }
 
   if (document.activeElement !== refs.metaTitle) refs.metaTitle.value = s.title || '';
   if (document.activeElement !== refs.metaSchool) refs.metaSchool.value = s.schoolName || '';
@@ -1687,6 +1719,9 @@ function updateVotersTable(state) {
 
 function updateCandidatesSection(state) {
   if (!refs.candidatesGrid) return;
+  const showTagline = state.settings?.showCandidateTagline !== false;
+  const showManifesto = state.settings?.showCandidateVisionMission !== false;
+
   refs.candidatesGrid.replaceChildren(
     ...state.candidates.map((cand) => {
       const num = String(cand.number).padStart(2, '0');
@@ -1710,8 +1745,20 @@ function updateCandidatesSection(state) {
             el('div', null, el('span', { className: 'cand-person-role' }, 'Calon Ketua'), el('span', { className: 'cand-person-name' }, cand.ketuaName), el('span', { className: 'cand-person-class' }, cand.ketuaClass)),
             el('div', null, el('span', { className: 'cand-person-role' }, 'Calon Wakil'), el('span', { className: 'cand-person-name' }, cand.wakilName), el('span', { className: 'cand-person-class' }, cand.wakilClass)),
           ),
-          cand.tagline ? el('p', { className: 'cand-tagline' }, `“${cand.tagline}”`) : null,
-          el('span', { className: 'small-text muted' }, `${(cand.missions || []).length} poin misi`),
+          cand.tagline
+            ? el(
+                'p',
+                { className: 'cand-tagline', style: showTagline ? null : { opacity: '0.45', textDecoration: 'line-through' } },
+                `“${cand.tagline}”`,
+              )
+            : null,
+          el(
+            'div',
+            { className: 'row-wrap' },
+            el('span', { className: 'small-text muted' }, `${(cand.missions || []).length} poin misi`),
+            !showTagline ? el('span', { className: 'badge' }, 'Slogan disembunyikan') : null,
+            !showManifesto ? el('span', { className: 'badge' }, 'Visi & Misi disembunyikan') : null,
+          ),
           el(
             'button',
             {

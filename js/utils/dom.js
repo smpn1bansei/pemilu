@@ -601,3 +601,90 @@ export function openManifestoDialog(candidate) {
   dialog.returnValue = '';
   dialog.showModal();
 }
+
+/**
+ * Dialog konfirmasi suara bersama untuk Mode Bilik Polling dan Mode Quick Count.
+ * Memastikan tidak ada listener ganda, tombol terkunci saat submit, dan returnValue selalu direset.
+ */
+let voteConfirmWired = false;
+let voteConfirmBusy = false;
+let voteConfirmHandler = null;
+
+export function openVoteConfirmDialog(candidate, fallbackPhotoUrl, onConfirm) {
+  const dialog = document.getElementById('dialog-vote-confirm');
+  const body = document.getElementById('dialog-vote-body');
+  const errBox = document.getElementById('dialog-vote-error');
+  const cancelBtn = document.getElementById('btn-vote-cancel');
+  const submitBtn = document.getElementById('btn-vote-submit');
+
+  if (!voteConfirmWired) {
+    voteConfirmWired = true;
+    cancelBtn.addEventListener('click', () => {
+      if (!voteConfirmBusy) dialog.close('cancel');
+    });
+    dialog.addEventListener('cancel', (e) => {
+      if (voteConfirmBusy) e.preventDefault();
+    });
+    dialog.addEventListener('close', () => {
+      dialog.returnValue = '';
+      if (!voteConfirmBusy) voteConfirmHandler = null;
+    });
+    submitBtn.addEventListener('click', async () => {
+      if (voteConfirmBusy || typeof voteConfirmHandler !== 'function') return;
+      const run = voteConfirmHandler;
+      voteConfirmBusy = true;
+      cancelBtn.disabled = true;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Menyimpan suara…';
+      errBox.hidden = true;
+      try {
+        await run();
+        voteConfirmBusy = false;
+        voteConfirmHandler = null;
+        dialog.close('submitted');
+      } catch (err) {
+        voteConfirmBusy = false;
+        cancelBtn.disabled = false;
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Ya, Saya Yakin Memilih';
+        errBox.textContent = err?.message || 'Gagal menyimpan suara. Silakan coba lagi.';
+        errBox.hidden = false;
+      }
+    });
+  }
+
+  voteConfirmHandler = onConfirm;
+  const num = String(candidate.number).padStart(2, '0');
+  const accent = sanitizeHexColor(candidate.accentColor, '#1d4ed8');
+  const photo = sanitizeImageUrl(candidate.photoUrl, fallbackPhotoUrl || '');
+
+  errBox.hidden = true;
+  errBox.textContent = '';
+  cancelBtn.disabled = false;
+  submitBtn.disabled = false;
+  submitBtn.textContent = 'Ya, Saya Yakin Memilih';
+
+  body.replaceChildren(
+    el('p', { style: { marginBottom: '0.25rem' } }, `Anda akan memilih pasangan calon nomor urut ${num}:`),
+    el(
+      'div',
+      { className: 'confirm-cand-box', style: { '--cand-accent': accent } },
+      el('img', { src: photo, alt: `Foto Pasangan Calon ${num}` }),
+      el(
+        'div',
+        { className: 'cand-pair' },
+        el('strong', { style: { fontSize: '0.78rem', color: accent, letterSpacing: '0.06em' } }, `PASLON ${num}`),
+        el('div', { className: 'cand-person-name' }, candidate.ketuaName),
+        el('div', { className: 'small-text muted' }, `Wakil: ${candidate.wakilName}`),
+      ),
+    ),
+    el(
+      'p',
+      { className: 'small-text muted', style: { marginBottom: '0' } },
+      'Suara disimpan secara rahasia dan tidak dapat diubah kembali setelah dikirim.',
+    ),
+  );
+
+  dialog.returnValue = '';
+  dialog.showModal();
+}

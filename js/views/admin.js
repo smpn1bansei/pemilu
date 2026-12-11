@@ -703,6 +703,54 @@ function buildAdminShell(state) {
     );
   };
 
+  const applyVotingModeSwitch = async (targetMode) => {
+    const swPolling = refs.sw_mode_polling;
+    const swQc = refs.sw_mode_quickcount;
+    swPolling.disabled = true;
+    swQc.disabled = true;
+    try {
+      await updateSettings({ votingMode: targetMode });
+      showToast(
+        targetMode === 'quickcount'
+          ? 'Mode Quick Count diaktifkan (Mode Bilik Polling otomatis dinonaktifkan).'
+          : 'Mode Bilik Polling diaktifkan (Mode Quick Count otomatis dinonaktifkan).',
+        { variant: 'success' },
+      );
+    } catch (err) {
+      const prevMode = getState().settings?.votingMode === 'quickcount' ? 'quickcount' : 'polling';
+      swPolling.checked = prevMode === 'polling';
+      swQc.checked = prevMode === 'quickcount';
+      showToast(err.message, { variant: 'error' });
+    } finally {
+      swPolling.disabled = false;
+      swQc.disabled = false;
+    }
+  };
+
+  refs.activeModeBadge = el('span', { className: 'badge badge--brand' }, 'Mode Aktif: Bilik Polling');
+
+  refs.sw_mode_quickcount = el('input', {
+    type: 'checkbox',
+    id: 'sw-mode-quickcount',
+    switch: true,
+    onChange: () => {
+      const nextMode = refs.sw_mode_quickcount.checked ? 'quickcount' : 'polling';
+      refs.sw_mode_polling.checked = nextMode === 'polling';
+      applyVotingModeSwitch(nextMode);
+    },
+  });
+
+  refs.sw_mode_polling = el('input', {
+    type: 'checkbox',
+    id: 'sw-mode-polling',
+    switch: true,
+    onChange: () => {
+      const nextMode = refs.sw_mode_polling.checked ? 'polling' : 'quickcount';
+      refs.sw_mode_quickcount.checked = nextMode === 'quickcount';
+      applyVotingModeSwitch(nextMode);
+    },
+  });
+
   refs.metaTitle = el('input', { type: 'text', id: 'set-title', required: true, maxlength: '120', 'data-error': 'set-title-err' });
   refs.metaSchool = el('input', { type: 'text', id: 'set-school', required: true, maxlength: '100', 'data-error': 'set-school-err' });
   refs.metaPeriod = el('input', { type: 'text', id: 'set-period', required: true, maxlength: '20', 'data-error': 'set-period-err' });
@@ -818,7 +866,44 @@ function buildAdminShell(state) {
       el(
         'div',
         { className: 'card stack-md' },
-        el('h2', { className: 'section-title' }, 'Kontrol Tampilan Halaman Utama & Bilik'),
+        el(
+          'div',
+          { className: 'row-between' },
+          el('h2', { className: 'section-title' }, 'Mode Pemilihan & Tampilan Utama'),
+          refs.activeModeBadge,
+        ),
+        el(
+          'div',
+          { className: 'mode-pair-box stack-sm' },
+          el(
+            'div',
+            { className: 'switch-row' },
+            el(
+              'label',
+              { className: 'switch-row-copy', for: 'sw-mode-quickcount' },
+              el('strong', null, 'Aktifkan Fitur Quick Count'),
+              el('span', null, 'Tanpa layar penuh & tanpa PIN pengawas. Siswa ketik NISN lalu langsung memilih (otomatis menonaktifkan Polling).'),
+            ),
+            refs.sw_mode_quickcount,
+          ),
+          el(
+            'div',
+            { className: 'switch-row' },
+            el(
+              'label',
+              { className: 'switch-row-copy', for: 'sw-mode-polling' },
+              el('strong', null, 'Aktifkan Mode Bilik Polling (Full Screen + PIN)'),
+              el('span', null, 'Mode bilik suara terkunci layar penuh dengan PIN petugas (otomatis menonaktifkan Quick Count).'),
+            ),
+            refs.sw_mode_polling,
+          ),
+        ),
+        makeSwitch(
+          'sw-polling-open',
+          'Buka Pemungutan Suara',
+          'Saklar utama: nonaktifkan untuk menjeda atau menutup pemilihan di seluruh perangkat.',
+          'pollingOpen',
+        ),
         makeSwitch(
           'sw-live-result',
           'Tampilkan Live Result',
@@ -830,12 +915,6 @@ function buildAdminShell(state) {
           'Aktifkan Live Progress',
           'Menampilkan atau menyembunyikan total DPT, jumlah sudah memilih, dan bilah partisipasi.',
           'showLiveProgress',
-        ),
-        makeSwitch(
-          'sw-polling-open',
-          'Buka Pemungutan Suara (Polling)',
-          'Nonaktifkan untuk menjeda atau menutup input NISN di seluruh laptop bilik suara.',
-          'pollingOpen',
         ),
       ),
       el(
@@ -990,6 +1069,8 @@ function buildAdminShell(state) {
   refs.votersCaption = el('caption', { id: 'voters-table-caption' }, 'Memuat data pemilih…');
   refs.votersTbody = el('tbody');
   refs.votersPagination = el('div', { className: 'pagination-bar' });
+  refs.classRecapSummary = el('summary', { className: 'class-recap-summary' }, 'Rekap Partisipasi Per Kelas');
+  refs.classRecapGrid = el('div', { className: 'class-recap-grid' });
 
   const votersInner = el(
     'div',
@@ -1065,6 +1146,17 @@ function buildAdminShell(state) {
             },
             'Hapus Semua',
           ),
+        ),
+      ),
+      el(
+        'details',
+        { className: 'class-recap-details' },
+        refs.classRecapSummary,
+        el(
+          'div',
+          { className: 'class-recap-body' },
+          el('p', { className: 'small-text muted', style: { margin: '0 0 0.65rem' } }, 'Klik kartu kelas untuk langsung memfilter siswa yang belum memilih di kelas tersebut.'),
+          refs.classRecapGrid,
         ),
       ),
       el('div', { className: 'filters-bar' }, refs.voterSearch, refs.classFilter, refs.statusFilter, refs.pageSizeSelect),
@@ -1308,6 +1400,8 @@ function buildAdminShell(state) {
     }),
   );
 
+  refs.headerQuickLink = el('a', { href: '#/polling', className: 'btn btn--secondary' }, 'Buka Polling');
+
   return el(
     'div',
     { className: 'container' },
@@ -1318,7 +1412,7 @@ function buildAdminShell(state) {
       el(
         'div',
         { className: 'row-wrap' },
-        el('a', { href: '#/polling', className: 'btn btn--secondary' }, 'Buka Polling'),
+        refs.headerQuickLink,
         el(
           'button',
           {
@@ -1375,6 +1469,20 @@ function updateAdminTally(state) {
 function updateSettingsFields(state) {
   const s = state.settings;
   if (!s || !refs.sw_showLiveResult) return;
+  const isQc = s.votingMode === 'quickcount';
+  if (refs.sw_mode_quickcount && !refs.sw_mode_quickcount.disabled) {
+    refs.sw_mode_quickcount.checked = isQc;
+  }
+  if (refs.sw_mode_polling && !refs.sw_mode_polling.disabled) {
+    refs.sw_mode_polling.checked = !isQc;
+  }
+  if (refs.activeModeBadge) {
+    refs.activeModeBadge.textContent = isQc ? 'Mode Aktif: Quick Count' : 'Mode Aktif: Bilik Polling';
+  }
+  if (refs.headerQuickLink) {
+    refs.headerQuickLink.href = isQc ? '#/quick-count' : '#/polling';
+    refs.headerQuickLink.textContent = isQc ? 'Buka Quick Count' : 'Buka Polling';
+  }
   if (!refs.sw_showLiveResult.disabled) refs.sw_showLiveResult.checked = Boolean(s.showLiveResult);
   if (!refs.sw_showLiveProgress.disabled) refs.sw_showLiveProgress.checked = Boolean(s.showLiveProgress);
   if (!refs.sw_pollingOpen.disabled) refs.sw_pollingOpen.checked = Boolean(s.pollingOpen);
@@ -1382,6 +1490,66 @@ function updateSettingsFields(state) {
   if (document.activeElement !== refs.metaTitle) refs.metaTitle.value = s.title || '';
   if (document.activeElement !== refs.metaSchool) refs.metaSchool.value = s.schoolName || '';
   if (document.activeElement !== refs.metaPeriod) refs.metaPeriod.value = s.period || '';
+}
+
+function updateClassRecap(state) {
+  if (!refs.classRecapGrid || !refs.classRecapSummary) return;
+  const map = new Map();
+  for (const v of state.voters) {
+    const key = v.className || 'Umum';
+    const item = map.get(key) || { className: key, total: 0, voted: 0 };
+    item.total += 1;
+    if (v.hasVoted) item.voted += 1;
+    map.set(key, item);
+  }
+  const rows = [...map.values()].sort((a, b) => a.className.localeCompare(b.className, 'id', { numeric: true }));
+  const completedClasses = rows.filter((r) => r.total > 0 && r.voted === r.total).length;
+  refs.classRecapSummary.textContent = `Rekap Partisipasi Per Kelas (${rows.length} kelas · ${completedClasses} selesai 100%)`;
+
+  if (!rows.length) {
+    refs.classRecapGrid.replaceChildren(
+      el('p', { className: 'small-text muted', style: { margin: '0' } }, 'Belum ada data kelas.'),
+    );
+    return;
+  }
+
+  refs.classRecapGrid.replaceChildren(
+    ...rows.map((r) => {
+      const remaining = r.total - r.voted;
+      const pct = r.total > 0 ? (r.voted / r.total) * 100 : 0;
+      const done = remaining === 0;
+      return el(
+        'button',
+        {
+          type: 'button',
+          className: `class-recap-card${done ? ' class-recap-card--done' : ''}`,
+          onClick: () => {
+            classFilter = r.className;
+            statusFilter = remaining > 0 ? 'PENDING' : 'ALL';
+            refs.classFilter.value = classFilter;
+            refs.statusFilter.value = statusFilter;
+            currentPage = 1;
+            updateVotersTable(getState());
+          },
+        },
+        el(
+          'div',
+          { className: 'row-between' },
+          el('strong', null, r.className),
+          el('span', { className: `badge${done ? ' badge--success' : ''}` }, done ? '100%' : `${formatNumber(remaining)} belum`),
+        ),
+        el(
+          'div',
+          { className: 'cand-bar-track', style: { blockSize: '6px' }, 'aria-hidden': 'true' },
+          el('div', {
+            className: 'cand-bar-fill',
+            style: { inlineSize: `${pct.toFixed(1)}%`, backgroundColor: done ? 'var(--success)' : 'var(--brand)' },
+          }),
+        ),
+        el('span', { className: 'small-text muted tabular' }, `${formatNumber(r.voted)} / ${formatNumber(r.total)} (${formatPercent(r.voted, r.total)})`),
+      );
+    }),
+  );
 }
 
 function updateVotersTable(state) {
@@ -1716,6 +1884,7 @@ export function renderAdminView(container, state) {
   refs.headerMeta.textContent = `Masuk sebagai ${state.user.email} · DPT: ${formatNumber(total)} · Memilih: ${formatNumber(voted)} (${formatPercent(voted, total)})`;
   updateSettingsFields(state);
   updateAdminTally(state);
+  updateClassRecap(state);
   updateVotersTable(state);
   updateCandidatesSection(state);
   updateCardsSection(state);

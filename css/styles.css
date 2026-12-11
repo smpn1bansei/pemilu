@@ -267,6 +267,93 @@ h1, h2, h3, h4 {
   box-shadow: var(--shadow-xs);
 }
 
+.nav-link--inactive:not([aria-current='page']) {
+  opacity: 0.52;
+}
+
+.offline-banner {
+  background: #7c2d12;
+  color: #fff7ed;
+  text-align: center;
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.offline-banner[hidden] {
+  display: none;
+}
+
+.qc-center-wrap {
+  display: grid;
+  place-items: center;
+  padding: 0.5rem 1rem 1.5rem;
+}
+
+.mode-pair-box {
+  padding: 0.65rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.mode-pair-box .switch-row {
+  background: var(--surface);
+}
+
+.class-recap-details {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+.class-recap-summary {
+  padding: 0.78rem 1rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  list-style-position: inside;
+  user-select: none;
+}
+
+.class-recap-summary:hover {
+  color: var(--brand);
+}
+
+.class-recap-body {
+  padding: 0 1rem 1rem;
+}
+
+.class-recap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.6rem;
+}
+
+.class-recap-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  text-align: start;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 140ms ease, transform 100ms ease, box-shadow 140ms ease;
+}
+
+.class-recap-card:hover {
+  border-color: var(--brand);
+  box-shadow: var(--shadow-xs);
+  transform: translateY(-1px);
+}
+
+.class-recap-card--done {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+}
+
 .header-status {
   display: flex;
   align-items: center;

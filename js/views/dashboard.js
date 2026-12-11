@@ -29,6 +29,12 @@ function buildProgressSection(state) {
   const { settings, progress } = state;
   const visible = Boolean(settings.showLiveProgress);
 
+  const lastTs = Math.max(
+    Number(progress?.updatedAt) || 0,
+    Number(settings.updatedAt) || 0,
+    Number(state.lastUpdated) || 0,
+  );
+
   const header = el(
     'div',
     { className: 'section-header' },
@@ -37,7 +43,7 @@ function buildProgressSection(state) {
       ? el(
           'span',
           { className: 'small-text muted tabular' },
-          `Pembaruan terakhir: ${formatClock(settings.updatedAt || state.lastUpdated)}`,
+          `Pembaruan terakhir: ${formatClock(lastTs)}`,
         )
       : el('span', { className: 'badge' }, 'Disembunyikan'),
   );
@@ -317,12 +323,13 @@ export function renderDashboardView(container, state) {
   }
 
   const { settings } = state;
+  const isQuickCount = settings.votingMode === 'quickcount';
   const pollingStatusBadge = settings.pollingOpen
     ? el(
         'span',
         { className: 'status-pill status-pill--live' },
         el('span', { className: 'status-dot', 'aria-hidden': 'true' }),
-        'Pemungutan Suara Dibuka',
+        isQuickCount ? 'Quick Count Dibuka' : 'Pemungutan Suara Dibuka',
       )
     : el(
         'span',
@@ -364,18 +371,25 @@ export function renderDashboardView(container, state) {
           { className: 'row-wrap' },
           el('span', { className: 'badge badge--brand' }, `Periode ${settings.period || '2027'}`),
           pollingStatusBadge,
+          el('span', { className: 'badge' }, isQuickCount ? 'Mode: Quick Count' : 'Mode: Bilik Polling'),
         ),
         el('h1', { className: 'hero-title' }, settings.title || 'Pemilihan Ketua & Wakil Ketua OSIS 2027'),
         el(
           'p',
           { className: 'hero-subtitle' },
-          `${settings.schoolName || 'SMPN 1 Bandar Seikijang'} · Pantauan langsung pemungutan suara di bilik TPS sekolah.`,
+          `${settings.schoolName || 'SMPN 1 Bandar Seikijang'} · ${
+            isQuickCount
+              ? 'Mode Quick Count aktif — siswa dapat langsung memilih menggunakan 10 digit NISN.'
+              : 'Pantauan langsung pemungutan suara di bilik TPS sekolah.'
+          }`,
         ),
       ),
       el(
         'div',
         { className: 'row-wrap' },
-        el('a', { href: '#/polling', className: 'btn btn--primary btn--lg' }, 'Buka Bilik Polling'),
+        isQuickCount
+          ? el('a', { href: '#/quick-count', className: 'btn btn--primary btn--lg' }, 'Buka Quick Count')
+          : el('a', { href: '#/polling', className: 'btn btn--primary btn--lg' }, 'Buka Bilik Polling'),
         el('a', { href: '#/admin', className: 'btn btn--secondary btn--lg' }, 'Panel Admin'),
       ),
     ),

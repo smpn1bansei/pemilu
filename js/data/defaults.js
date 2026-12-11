@@ -79,6 +79,7 @@ export async function createDefaultSettings() {
     title: 'Pemilihan Ketua & Wakil Ketua OSIS 2027',
     schoolName: 'SMPN 1 Bandar Seikijang',
     period: '2027',
+    votingMode: 'polling', // 'polling' | 'quickcount' (saling menonaktifkan)
     showLiveResult: true,
     showLiveProgress: true,
     pollingOpen: true,
@@ -93,16 +94,16 @@ export function createDefaultCandidates() {
       id: 'paslon-1',
       number: 1,
       ketuaName: 'Raka Pratama Wijaya',
-      ketuaClass: 'XI IPA 1',
+      ketuaClass: 'VIII-A',
       wakilName: 'Nadia Kusuma Putri',
-      wakilClass: 'XI IPS 2',
+      wakilClass: 'VIII-B',
       tagline: 'Inovatif, Inklusif, dan Dekat dengan Siswa',
       accentColor: '#1d4ed8',
       photoUrl: getDefaultPhotoForNumber(1, '#1d4ed8'),
       vision: 'Mewujudkan OSIS 2027 sebagai wadah aspirasi yang adaptif, transparan, dan mendorong prestasi akademik maupun non-akademik seluruh siswa.',
       missions: [
-        'Menghadirkan kanal aspirasi siswa digital bulanan yang ditindaklanjuti secara terbuka.',
-        'Menyelenggarakan festival karya teknologi, seni, dan kewirausahaan antarkelas.',
+        'Menghadirkan kanal aspirasi siswa bulanan yang ditindaklanjuti secara terbuka.',
+        'Menyelenggarakan festival karya teknologi, seni, dan kreativitas antarkelas.',
         'Memperkuat kolaborasi antar ekstrakurikuler melalui kalender kegiatan terpadu.',
         'Membangun budaya disiplin positif dan kepedulian sosial di lingkungan sekolah.',
       ],
@@ -111,34 +112,34 @@ export function createDefaultCandidates() {
       id: 'paslon-2',
       number: 2,
       ketuaName: 'Dimas Aditya Saputra',
-      ketuaClass: 'XI IPA 3',
+      ketuaClass: 'VIII-C',
       wakilName: 'Siti Aisyah Ramadhani',
-      wakilClass: 'XI IPA 2',
+      wakilClass: 'VIII-A',
       tagline: 'Sekolah Hijau, Aktif, dan Berkarakter',
       accentColor: '#0f766e',
       photoUrl: getDefaultPhotoForNumber(2, '#0f766e'),
       vision: 'Membentuk ekosistem sekolah yang ramah lingkungan, sehat secara mental, serta menjunjung tinggi integritas dan gotong royong.',
       missions: [
         'Menggerakkan program pengurangan plastik sekali pakai dan bank sampah kreatif tiap kelas.',
-        'Membuka ruang diskusi kesehatan mental remaja dan mentoring sebaya bersama guru BK.',
+        'Membuka ruang diskusi positif dan mentoring sebaya bersama guru BK.',
         'Mengaktifkan kembali literasi pagi dan pojok baca interaktif.',
-        'Meningkatkan transparansi laporan kegiatan serta anggaran program OSIS.',
+        'Meningkatkan transparansi laporan kegiatan serta program kerja OSIS.',
       ],
     },
     {
       id: 'paslon-3',
       number: 3,
       ketuaName: 'Farhan Nugroho',
-      ketuaClass: 'XI IPS 1',
+      ketuaClass: 'VIII-D',
       wakilName: 'Clara Oktaviani Santoso',
-      wakilClass: 'XI Bahasa',
+      wakilClass: 'VII-A',
       tagline: 'Berani Berkarya, Nyata Aksinya',
       accentColor: '#c2410c',
       photoUrl: getDefaultPhotoForNumber(3, '#c2410c'),
       vision: 'Menjadikan setiap siswa percaya diri menyalurkan minat dan bakatnya melalui program kerja OSIS yang kreatif, relevan, dan berdampak.',
       missions: [
         'Mengadakan kelas pelatihan desain, public speaking, dan kepemimpinan muda.',
-        'Merancang pekan olahraga dan e-sport edukatif dengan menjunjung sportivitas.',
+        'Merancang pekan olahraga dan lomba edukatif dengan menjunjung sportivitas.',
         'Mendokumentasikan setiap prestasi siswa secara aktif di media informasi sekolah.',
         'Memperluas kegiatan bakti sosial dan tanggap lingkungan bersama warga sekitar.',
       ],
@@ -150,24 +151,24 @@ export function createSampleVoters() {
   const now = Date.now();
   const min = 60 * 1000;
   return [
-    { nisn: '0091234501', name: 'Ahmad Fauzi Hidayat', className: 'X-1', hasVoted: true, votedAt: now - 42 * min },
-    { nisn: '0091234502', name: 'Aulia Rahmawati', className: 'X-1', hasVoted: true, votedAt: now - 39 * min },
-    { nisn: '0091234503', name: 'Bagas Kurniawan', className: 'X-2', hasVoted: true, votedAt: now - 34 * min },
-    { nisn: '0091234504', name: 'Bunga Citra Lestari', className: 'X-2', hasVoted: true, votedAt: now - 30 * min },
-    { nisn: '0091234505', name: 'Cahyo Dwi Prasetyo', className: 'XI IPA 1', hasVoted: true, votedAt: now - 25 * min },
-    { nisn: '0091234506', name: 'Dewi Anggraini', className: 'XI IPA 1', hasVoted: true, votedAt: now - 21 * min },
-    { nisn: '0091234507', name: 'Eko Wahyu Setiawan', className: 'XI IPA 2', hasVoted: true, votedAt: now - 17 * min },
-    { nisn: '0091234508', name: 'Fadhilah Nurul Azmi', className: 'XI IPS 1', hasVoted: true, votedAt: now - 12 * min },
-    { nisn: '0091234509', name: 'Gilang Ramadhan', className: 'XII IPA 1', hasVoted: true, votedAt: now - 8 * min },
-    { nisn: '0091234510', name: 'Hana Permata Sari', className: 'X-1', hasVoted: false, votedAt: null },
-    { nisn: '0091234511', name: 'Ilham Maulana Yusuf', className: 'X-2', hasVoted: false, votedAt: null },
-    { nisn: '0091234512', name: 'Intan Puspita Dewi', className: 'XI IPA 1', hasVoted: false, votedAt: null },
-    { nisn: '0091234513', name: 'Kevin Pratama Putra', className: 'XI IPA 2', hasVoted: false, votedAt: null },
-    { nisn: '0091234514', name: 'Laila Khoirunnisa', className: 'XI IPS 1', hasVoted: false, votedAt: null },
-    { nisn: '0091234515', name: 'Muhammad Rizky Akbar', className: 'XI IPS 2', hasVoted: false, votedAt: null },
-    { nisn: '0091234516', name: 'Putri Amelia Zahra', className: 'XII IPA 1', hasVoted: false, votedAt: null },
-    { nisn: '0091234517', name: 'Reza Mahendra', className: 'XII IPS 1', hasVoted: false, votedAt: null },
-    { nisn: '0091234518', name: 'Zahra Nabila Putri', className: 'XII IPS 1', hasVoted: false, votedAt: null },
+    { nisn: '0091234501', name: 'Ahmad Fauzi Hidayat', className: 'VII-A', hasVoted: true, votedAt: now - 42 * min },
+    { nisn: '0091234502', name: 'Aulia Rahmawati', className: 'VII-A', hasVoted: true, votedAt: now - 39 * min },
+    { nisn: '0091234503', name: 'Bagas Kurniawan', className: 'VII-B', hasVoted: true, votedAt: now - 34 * min },
+    { nisn: '0091234504', name: 'Bunga Citra Lestari', className: 'VII-B', hasVoted: true, votedAt: now - 30 * min },
+    { nisn: '0091234505', name: 'Cahyo Dwi Prasetyo', className: 'VIII-A', hasVoted: true, votedAt: now - 25 * min },
+    { nisn: '0091234506', name: 'Dewi Anggraini', className: 'VIII-A', hasVoted: true, votedAt: now - 21 * min },
+    { nisn: '0091234507', name: 'Eko Wahyu Setiawan', className: 'VIII-B', hasVoted: true, votedAt: now - 17 * min },
+    { nisn: '0091234508', name: 'Fadhilah Nurul Azmi', className: 'VIII-C', hasVoted: true, votedAt: now - 12 * min },
+    { nisn: '0091234509', name: 'Gilang Ramadhan', className: 'IX-A', hasVoted: true, votedAt: now - 8 * min },
+    { nisn: '0091234510', name: 'Hana Permata Sari', className: 'VII-A', hasVoted: false, votedAt: null },
+    { nisn: '0091234511', name: 'Ilham Maulana Yusuf', className: 'VII-B', hasVoted: false, votedAt: null },
+    { nisn: '0091234512', name: 'Intan Puspita Dewi', className: 'VIII-A', hasVoted: false, votedAt: null },
+    { nisn: '0091234513', name: 'Kevin Pratama Putra', className: 'VIII-B', hasVoted: false, votedAt: null },
+    { nisn: '0091234514', name: 'Laila Khoirunnisa', className: 'VIII-C', hasVoted: false, votedAt: null },
+    { nisn: '0091234515', name: 'Muhammad Rizky Akbar', className: 'IX-A', hasVoted: false, votedAt: null },
+    { nisn: '0091234516', name: 'Putri Amelia Zahra', className: 'IX-A', hasVoted: false, votedAt: null },
+    { nisn: '0091234517', name: 'Reza Mahendra', className: 'IX-B', hasVoted: false, votedAt: null },
+    { nisn: '0091234518', name: 'Zahra Nabila Putri', className: 'IX-B', hasVoted: false, votedAt: null },
   ];
 }
 
@@ -194,7 +195,30 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/settings/election).data;
     }
 
-    // Metadata pemilihan & toggle tampilan publik
+    function isQuickCountOpen() {
+      return electionExists()
+        && electionSettings().pollingOpen == true
+        && electionSettings().votingMode == 'quickcount';
+    }
+
+    // Pastikan pada mode Quick Count jumlah suara hanya naik tepat +1 pada satu paslon
+    function isValidSingleTallyIncrement() {
+      let oldC = resource.data.counts;
+      let newC = request.resource.data.counts;
+      let o1 = ('paslon-1' in oldC) ? oldC['paslon-1'] : 0;
+      let o2 = ('paslon-2' in oldC) ? oldC['paslon-2'] : 0;
+      let o3 = ('paslon-3' in oldC) ? oldC['paslon-3'] : 0;
+      let n1 = ('paslon-1' in newC) ? newC['paslon-1'] : 0;
+      let n2 = ('paslon-2' in newC) ? newC['paslon-2'] : 0;
+      let n3 = ('paslon-3' in newC) ? newC['paslon-3'] : 0;
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['counts', 'updatedAt'])
+        && newC.keys().hasOnly(['paslon-1', 'paslon-2', 'paslon-3'])
+        && n1 is int && n2 is int && n3 is int
+        && n1 >= o1 && n2 >= o2 && n3 >= o3
+        && (n1 - o1) + (n2 - o2) + (n3 - o3) == 1;
+    }
+
+    // Metadata pemilihan, mode aktif (polling / quickcount), & toggle tampilan publik
     match /settings/election {
       allow read: if true;
       allow write: if isSignedIn();
@@ -208,20 +232,34 @@ service cloud.firestore {
 
     // Rekap perolehan suara: publik hanya bisa membaca jika showLiveResult = true
     match /tallies/summary {
-      allow read: if isSignedIn() || (electionExists() && electionSettings().showLiveResult == true);
-      allow write: if isSignedIn();
+      allow get: if isSignedIn() || (electionExists() && electionSettings().showLiveResult == true);
+      allow list, create, delete: if isSignedIn();
+      allow update: if isSignedIn() || (isQuickCountOpen() && isValidSingleTallyIncrement());
     }
 
     // Progres partisipasi: publik hanya bisa membaca jika showLiveProgress = true
     match /progress/summary {
-      allow read: if isSignedIn() || (electionExists() && electionSettings().showLiveProgress == true);
-      allow write: if isSignedIn();
+      allow get: if isSignedIn() || (electionExists() && electionSettings().showLiveProgress == true);
+      allow list, create, delete: if isSignedIn();
+      allow update: if isSignedIn() || (
+        isQuickCountOpen()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votedCount', 'updatedAt'])
+        && request.resource.data.votedCount is int
+        && request.resource.data.votedCount == resource.data.votedCount + 1
+      );
     }
 
-    // Daftar Pemilih Tetap (DPT): hanya dapat diakses laptop petugas/admin yang login
-    // Tidak menyimpan pilihan kandidat sehingga suara tetap rahasia
+    // Daftar Pemilih Tetap (DPT):
+    // list/create/delete hanya untuk Admin; Quick Count hanya mengizinkan get 1 NISN & hasVoted false -> true
     match /voters/{nisn} {
-      allow read, write: if isSignedIn();
+      allow list, create, delete: if isSignedIn();
+      allow get: if isSignedIn() || isQuickCountOpen();
+      allow update: if isSignedIn() || (
+        isQuickCountOpen()
+        && resource.data.hasVoted == false
+        && request.resource.data.hasVoted == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hasVoted', 'votedAt'])
+      );
     }
   }
 }`;

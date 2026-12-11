@@ -11,13 +11,14 @@ Aplikasi e-voting statis (tanpa perlu proses build) yang dirancang untuk **GitHu
 - **Menu Polling / Mode Bilik Layar Penuh (`#/polling`)**
   - Layar siaga petugas dengan aktivasi **Full Screen** satu klik.
   - Bilik terkunci dari menu Beranda/Admin; tombol keluar sudut kanan atas maupun tombol *Back* browser dilindungi **PIN Petugas** (bawaan `2027`, tersimpan sebagai hash SHA-256).
-  - Siswa memasukkan **10 digit NISN** (angka `0` di depan tetap aman, `autocomplete="off"`, dilengkapi opsi papan angka layar).
-  - Surat suara simetris berisi **3 pasangan calon** + dialog Visi & Misi + dialog konfirmasi pilihan.
-  - Setelah memilih, surat suara langsung tertutup dengan layar **"Terima kasih telah memilih"** (tanpa menampilkan paslon yang dipilih demi kerahasiaan) lalu otomatis kembali ke form input NISN dalam 4 detik untuk pemilih berikutnya.
-  - **Transaksi atomik Firestore (`runTransaction`)** menjamin 1 siswa hanya bisa memilih 1 kali saja bahkan jika dua laptop bilik mengirim NISN yang sama bersamaan.
-  - **LUBER JURDIL (Rahasia):** dokumen `voters/{nisn}` hanya mencatat `hasVoted` dan `votedAt`, **tidak** menyimpan kandidat yang dipilih.
+  - Otomatis dinonaktifkan jika Admin mengaktifkan fitur **Quick Count**.
+- **Menu Quick Count (`#/quick-count`)**
+  - Mode pemilihan cepat **tanpa layar penuh** dan **tanpa PIN pengawas** (saling menonaktifkan dengan Mode Bilik Polling melalui pengaturan Admin).
+  - Siswa cukup mengetik **10 digit NISN** → pilih 1 dari 3 pasangan calon → konfirmasi → layar **"Terima kasih telah memilih"** → otomatis siap untuk pemilih berikutnya.
+  - **1 NISN tetap hanya bisa memilih 1 kali** dan pilihan bersifat rahasia (dijamin transaksi atomik Firestore + `firestore.rules` tanpa mengekspos daftar 550 siswa).
 - **Halaman Admin (`#/admin`)**
-  - Switch on/off **Tampilkan Live Result**, **Aktifkan Live Progress**, dan **Buka/Tutup Polling**.
+  - Switch eksklusif **Aktifkan Fitur Quick Count ↔ Aktifkan Mode Bilik Polling**, serta switch **Buka Pemungutan Suara**, **Tampilkan Live Result**, dan **Aktifkan Live Progress**.
+  - **Rekap Partisipasi Per Kelas** (klik kelas untuk langsung melihat siswa yang belum memilih).
   - Pantauan suara internal khusus admin (dengan tombol sembunyikan/tampilkan angka).
   - **Import data siswa dari Excel (`.xlsx`/`.xls`/`.csv`)** dengan pratinjau validasi, opsi otomatis melengkapi `0` di depan jika terpotong Excel (8–9 digit → 10 digit), pemecahan *writeBatch* per 400 dokumen (aman untuk 550+ siswa), serta mempertahankan status siswa yang sudah memilih.
   - **Download Template Excel** (kolom NISN otomatis berformat teks `@`) dan **Export Laporan ke Excel** 3 sheet (*Rekap Suara*, *Data Pemilih DPT*, *Rekap Per Kelas*).

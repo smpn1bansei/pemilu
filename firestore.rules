@@ -13,7 +13,30 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/settings/election).data;
     }
 
-    // Metadata pemilihan & toggle tampilan publik
+    function isQuickCountOpen() {
+      return electionExists()
+        && electionSettings().pollingOpen == true
+        && electionSettings().votingMode == 'quickcount';
+    }
+
+    // Pastikan pada mode Quick Count jumlah suara hanya naik tepat +1 pada satu paslon
+    function isValidSingleTallyIncrement() {
+      let oldC = resource.data.counts;
+      let newC = request.resource.data.counts;
+      let o1 = ('paslon-1' in oldC) ? oldC['paslon-1'] : 0;
+      let o2 = ('paslon-2' in oldC) ? oldC['paslon-2'] : 0;
+      let o3 = ('paslon-3' in oldC) ? oldC['paslon-3'] : 0;
+      let n1 = ('paslon-1' in newC) ? newC['paslon-1'] : 0;
+      let n2 = ('paslon-2' in newC) ? newC['paslon-2'] : 0;
+      let n3 = ('paslon-3' in newC) ? newC['paslon-3'] : 0;
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['counts', 'updatedAt'])
+        && newC.keys().hasOnly(['paslon-1', 'paslon-2', 'paslon-3'])
+        && n1 is int && n2 is int && n3 is int
+        && n1 >= o1 && n2 >= o2 && n3 >= o3
+        && (n1 - o1) + (n2 - o2) + (n3 - o3) == 1;
+    }
+
+    // Metadata pemilihan, mode aktif (polling / quickcount), & toggle tampilan publik
     match /settings/election {
       allow read: if true;
       allow write: if isSignedIn();
@@ -25,22 +48,42 @@ service cloud.firestore {
       allow write: if isSignedIn();
     }
 
-    // Rekap perolehan suara: publik hanya bisa membaca jika showLiveResult = true
+    // Rekap perolehan suara:
+    // - Publik hanya bisa membaca jika showLiveResult = true
+    // - Saat Quick Count aktif, transaksi pemilih hanya boleh menaikkan 1 paslon sebesar +1
     match /tallies/summary {
-      allow read: if isSignedIn() || (electionExists() && electionSettings().showLiveResult == true);
-      allow write: if isSignedIn();
+      allow get: if isSignedIn() || (electionExists() && electionSettings().showLiveResult == true);
+      allow list, create, delete: if isSignedIn();
+      allow update: if isSignedIn() || (isQuickCountOpen() && isValidSingleTallyIncrement());
     }
 
-    // Progres partisipasi: publik hanya bisa membaca jika showLiveProgress = true
+    // Progres partisipasi:
+    // - Publik hanya bisa membaca jika showLiveProgress = true
+    // - Saat Quick Count aktif, transaksi pemilih hanya boleh menaikkan votedCount sebesar +1
     match /progress/summary {
-      allow read: if isSignedIn() || (electionExists() && electionSettings().showLiveProgress == true);
-      allow write: if isSignedIn();
+      allow get: if isSignedIn() || (electionExists() && electionSettings().showLiveProgress == true);
+      allow list, create, delete: if isSignedIn();
+      allow update: if isSignedIn() || (
+        isQuickCountOpen()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votedCount', 'updatedAt'])
+        && request.resource.data.votedCount is int
+        && request.resource.data.votedCount == resource.data.votedCount + 1
+      );
     }
 
-    // Daftar Pemilih Tetap (DPT): hanya dapat diakses laptop petugas/admin yang login
-    // Tidak menyimpan pilihan kandidat sehingga suara tetap rahasia
+    // Daftar Pemilih Tetap (DPT):
+    // - `list` (membaca daftar seluruh siswa), `create`, & `delete` HANYA untuk Admin/Petugas login
+    // - Saat Quick Count aktif, `get` satu dokumen berdasarkan 10 digit NISN diizinkan dan
+    //   `update` hanya boleh mengubah hasVoted dari false -> true (1 NISN hanya 1x memilih)
     match /voters/{nisn} {
-      allow read, write: if isSignedIn();
+      allow list, create, delete: if isSignedIn();
+      allow get: if isSignedIn() || isQuickCountOpen();
+      allow update: if isSignedIn() || (
+        isQuickCountOpen()
+        && resource.data.hasVoted == false
+        && request.resource.data.hasVoted == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hasVoted', 'votedAt'])
+      );
     }
   }
 }

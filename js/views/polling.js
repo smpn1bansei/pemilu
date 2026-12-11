@@ -20,6 +20,7 @@ import {
   el,
   isValidNisn,
   openManifestoDialog,
+  openVoteConfirmDialog,
   sanitizeDigits,
   sanitizeHexColor,
   sanitizeImageUrl,
@@ -34,12 +35,10 @@ let step = 'nisn'; // 'nisn' | 'ballot' | 'thanks'
 let activeVoter = null;
 let showNumpad = false;
 let lookupBusy = false;
-let voteBusy = false;
 let lastRenderKey = '';
 let thanksTimer = null;
 let thanksInterval = null;
 let pendingExitCallback = null;
-let pendingCandidate = null;
 let dialogsWired = false;
 
 export function isKioskActive() {
@@ -124,46 +123,15 @@ export function requestExitKiosk(onExited = null) {
   requestAnimationFrame(() => input.focus());
 }
 
-function openVoteConfirmDialog(candidate) {
-  pendingCandidate = candidate;
-  const dialog = document.getElementById('dialog-vote-confirm');
-  const body = document.getElementById('dialog-vote-body');
-  const errBox = document.getElementById('dialog-vote-error');
-  const cancelBtn = document.getElementById('btn-vote-cancel');
-  const submitBtn = document.getElementById('btn-vote-submit');
-  const num = String(candidate.number).padStart(2, '0');
+function handleChooseBallotCandidate(candidate) {
   const accent = sanitizeHexColor(candidate.accentColor, '#1d4ed8');
-  const photo = sanitizeImageUrl(candidate.photoUrl, getDefaultPhotoForNumber(candidate.number, accent));
-
-  errBox.hidden = true;
-  errBox.textContent = '';
-  cancelBtn.disabled = false;
-  submitBtn.disabled = false;
-  submitBtn.textContent = 'Ya, Saya Yakin Memilih';
-
-  body.replaceChildren(
-    el('p', { style: { marginBottom: '0.25rem' } }, `Anda akan memilih pasangan calon nomor urut ${num}:`),
-    el(
-      'div',
-      { className: 'confirm-cand-box', style: { '--cand-accent': accent } },
-      el('img', { src: photo, alt: `Foto Pasangan Calon ${num}` }),
-      el(
-        'div',
-        { className: 'cand-pair' },
-        el('strong', { style: { fontSize: '0.78rem', color: accent, letterSpacing: '0.06em' } }, `PASLON ${num}`),
-        el('div', { className: 'cand-person-name' }, candidate.ketuaName),
-        el('div', { className: 'small-text muted' }, `Wakil: ${candidate.wakilName}`),
-      ),
-    ),
-    el(
-      'p',
-      { className: 'small-text muted', style: { marginBottom: '0' } },
-      'Suara disimpan secara rahasia dan tidak dapat diubah kembali setelah dikirim.',
-    ),
-  );
-
-  dialog.returnValue = '';
-  dialog.showModal();
+  const fallbackPhoto = getDefaultPhotoForNumber(candidate.number, accent);
+  openVoteConfirmDialog(candidate, fallbackPhoto, async () => {
+    await castVote(activeVoter.nisn, candidate.id, 'polling');
+    // Hapus referensi pemilih seketika agar tidak tersisa di memori UI
+    activeVoter = null;
+    transitionToThanks();
+  });
 }
 
 export function initPollingView() {
@@ -171,51 +139,6 @@ export function initPollingView() {
   dialogsWired = true;
 
   document.addEventListener('fullscreenchange', updateFullscreenBanner);
-
-  // Dialog konfirmasi suara
-  const voteDialog = document.getElementById('dialog-vote-confirm');
-  const voteCancel = document.getElementById('btn-vote-cancel');
-  const voteSubmit = document.getElementById('btn-vote-submit');
-  const voteError = document.getElementById('dialog-vote-error');
-
-  voteCancel.addEventListener('click', () => {
-    if (!voteBusy) voteDialog.close('cancel');
-  });
-
-  voteDialog.addEventListener('cancel', (e) => {
-    if (voteBusy) e.preventDefault();
-  });
-
-  voteDialog.addEventListener('close', () => {
-    voteDialog.returnValue = '';
-    pendingCandidate = null;
-  });
-
-  voteSubmit.addEventListener('click', async () => {
-    if (voteBusy || !activeVoter || !pendingCandidate) return;
-    voteBusy = true;
-    voteCancel.disabled = true;
-    voteSubmit.disabled = true;
-    voteSubmit.textContent = 'Menyimpan suara…';
-    voteError.hidden = true;
-
-    try {
-      await castVote(activeVoter.nisn, pendingCandidate.id);
-      // Hapus referensi pemilih & kandidat seketika agar tidak tersisa di memori UI
-      activeVoter = null;
-      pendingCandidate = null;
-      voteBusy = false;
-      voteDialog.close('submitted');
-      transitionToThanks();
-    } catch (err) {
-      voteBusy = false;
-      voteCancel.disabled = false;
-      voteSubmit.disabled = false;
-      voteSubmit.textContent = 'Ya, Saya Yakin Memilih';
-      voteError.textContent = err.message || 'Gagal menyimpan suara. Coba lagi atau panggil petugas.';
-      voteError.hidden = false;
-    }
-  });
 
   // Dialog keluar mode bilik (PIN Petugas)
   const exitDialog = document.getElementById('dialog-kiosk-exit');
@@ -401,6 +324,49 @@ function buildOfficerAuthCard() {
   );
 }
 
+function buildPollingDisabledCard(state) {
+  const lockIcon = createSvgIcon(
+    [
+      { tag: 'rect', x: '4', y: '11', width: '16', height: '10', rx: '2' },
+      { tag: 'path', d: 'M8 11V7a4 4 0 0 1 8 0v4' },
+    ],
+    24,
+  );
+
+  return el(
+    'div',
+    { className: 'container polling-launcher-wrap' },
+    el(
+      'div',
+      { className: 'card stack-md' },
+      el(
+        'div',
+        { className: 'row-between' },
+        el('span', { className: 'badge' }, 'Bilik Polling Nonaktif'),
+        el('span', { className: 'badge badge--brand' }, 'Mode Aktif: Quick Count'),
+      ),
+      el(
+        'div',
+        { className: 'sealed-panel' },
+        el('div', { className: 'sealed-icon' }, lockIcon),
+        el('h1', { style: { fontSize: '1.35rem', margin: '0' } }, 'Mode Bilik Polling Sedang Dinonaktifkan'),
+        el(
+          'p',
+          null,
+          'Saat ini panitia sedang mengaktifkan fitur Quick Count (tanpa layar penuh & tanpa PIN). Untuk mengaktifkan kembali bilik polling, ubah pengaturan di Panel Admin.',
+        ),
+        el(
+          'div',
+          { className: 'row-wrap', style: { marginTop: '0.65rem', justifyContent: 'center' } },
+          el('a', { href: '#/quick-count', className: 'btn btn--primary' }, 'Buka Menu Quick Count'),
+          el('a', { href: '#/dashboard', className: 'btn btn--secondary' }, 'Kembali ke Beranda'),
+          state.user ? el('a', { href: '#/admin', className: 'btn btn--ghost' }, 'Ubah di Admin') : null,
+        ),
+      ),
+    ),
+  );
+}
+
 function buildLauncherCard(state) {
   const { settings, mode } = state;
   const fsIcon = createSvgIcon(
@@ -575,7 +541,7 @@ function buildNisnStage(state) {
     submitBtn.textContent = 'Memeriksa NISN…';
 
     try {
-      const result = await lookupVoterForPolling(nisn);
+      const result = await lookupVoterForPolling(nisn, 'polling');
       lookupBusy = false;
       submitBtn.disabled = false;
       submitBtn.textContent = 'Lanjutkan ke Surat Suara';
@@ -654,13 +620,19 @@ function buildNisnStage(state) {
     }),
     el('h1', null, 'Masukkan NISN Anda'),
     el('p', { className: 'muted', style: { marginBottom: '0' } }, settings.title || 'Pemilihan OSIS 2027'),
-    !settings.pollingOpen
+    settings.votingMode !== 'polling'
       ? el(
           'div',
           { className: 'inline-alert inline-alert--warn', style: { marginTop: '1rem', textAlign: 'start' }, role: 'alert' },
-          'Pemungutan suara sedang dijeda oleh panitia. Mohon tunggu arahan petugas TPS.',
+          'Mode Bilik Polling baru saja dinonaktifkan oleh admin karena Mode Quick Count sedang aktif. Petugas dapat keluar lewat tombol Keluar Bilik (PIN).',
         )
-      : null,
+      : !settings.pollingOpen
+        ? el(
+            'div',
+            { className: 'inline-alert inline-alert--warn', style: { marginTop: '1rem', textAlign: 'start' }, role: 'alert' },
+            'Pemungutan suara sedang dijeda oleh panitia. Mohon tunggu arahan petugas TPS.',
+          )
+        : null,
     el(
       'form',
       { className: 'kiosk-nisn-form', novalidate: true, onSubmit: handleLookup },
@@ -775,7 +747,7 @@ function buildBallotStage(state) {
                 {
                   type: 'button',
                   className: 'btn-vote-choice',
-                  onClick: () => openVoteConfirmDialog(cand),
+                  onClick: () => handleChooseBallotCandidate(cand),
                 },
                 `Pilih Paslon ${num}`,
               ),
@@ -887,10 +859,12 @@ export function renderPollingView(container, state, force = false) {
     return;
   }
 
-  const needsAuth = state.mode === 'firebase' && !state.user;
+  const pollingModeActive = state.settings.votingMode !== 'quickcount';
+  const needsAuth = pollingModeActive && state.mode === 'firebase' && !state.user;
   const candSig = state.candidates.map((c) => `${c.id}:${c.ketuaName}:${c.wakilName}`).join('|');
   const renderKey = JSON.stringify({
     kioskActive,
+    pollingModeActive,
     needsAuth,
     step,
     nisn: activeVoter?.nisn || '',
@@ -898,6 +872,7 @@ export function renderPollingView(container, state, force = false) {
     title: state.settings.title,
     school: state.settings.schoolName,
     period: state.settings.period,
+    hasUser: Boolean(state.user),
     candSig: step === 'ballot' ? candSig : '',
     mode: state.mode,
   });
@@ -905,13 +880,17 @@ export function renderPollingView(container, state, force = false) {
   if (!force && renderKey === lastRenderKey) {
     return;
   }
-  // Jangan ganggu siswa yang sedang mengetik form login saat auth masih gagal/berubah sepele
+  // Jangan ganggu petugas yang sedang mengetik form login saat auth masih gagal/berubah sepele
   if (!force && needsAuth && container.querySelector('#booth-login-email')) {
     return;
   }
   lastRenderKey = renderKey;
 
   if (!kioskActive) {
+    if (!pollingModeActive) {
+      container.replaceChildren(buildPollingDisabledCard(state));
+      return;
+    }
     container.replaceChildren(needsAuth ? buildOfficerAuthCard() : buildLauncherCard(state));
     return;
   }

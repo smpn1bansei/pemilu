@@ -29,8 +29,18 @@ const FIRESTORE_BATCH_LIMIT = 400; // Di bawah batas maksimum 500 operasi writeB
 
 const listeners = new Set();
 
+function isLocalDemoQueryForced() {
+  try {
+    const host = window.location.hostname;
+    if (host !== '127.0.0.1' && host !== 'localhost') return false;
+    return new URLSearchParams(window.location.search).get('demo') === '1';
+  } catch {
+    return false;
+  }
+}
+
 const state = {
-  mode: isFirebaseConfigured() ? 'firebase' : 'demo',
+  mode: isFirebaseConfigured() && !isLocalDemoQueryForced() ? 'firebase' : 'demo',
   ready: false,
   authReady: false,
   user: null,
@@ -102,7 +112,7 @@ function mapFirebaseError(err) {
     case 'auth/network-request-failed':
       return 'Koneksi internet terputus. Periksa jaringan laptop Anda.';
     case 'permission-denied':
-      return 'Akses ditolak oleh Firestore Rules. Pastikan Anda sudah login dan rules sudah dipublikasikan.';
+      return 'Akses ditolak oleh Firestore Rules. Pastikan isi firestore.rules terbaru (termasuk dukungan Quick Count) sudah di-Publish di Firebase Console.';
     default:
       return err?.message || 'Terjadi kesalahan saat menghubungi database.';
   }
@@ -151,12 +161,15 @@ function saveDemoDb(db, broadcast = true) {
 function applyDemoDbToState(db) {
   const isAuthed = Boolean(state.user);
   const votedCount = db.voters.reduce((acc, v) => acc + (v.hasVoted ? 1 : 0), 0);
-  state.settings = { ...db.settings };
+  state.settings = {
+    ...db.settings,
+    votingMode: db.settings.votingMode === 'quickcount' ? 'quickcount' : 'polling',
+  };
   state.candidates = db.candidates.map((c) => ({ ...c, missions: [...(c.missions || [])] }));
   state.tallies = isAuthed || db.settings.showLiveResult ? { ...db.tallies } : null;
   state.progress =
     isAuthed || db.settings.showLiveProgress
-      ? { totalVoters: db.voters.length, votedCount }
+      ? { totalVoters: db.voters.length, votedCount, updatedAt: db.settings.updatedAt || Date.now() }
       : null;
   state.voters = db.voters.map((v) => ({ ...v }));
   state.votersLoaded = true;
@@ -240,6 +253,7 @@ function syncConditionalFirebaseListeners() {
         state.progress = {
           totalVoters: Number(data.totalVoters) || 0,
           votedCount: Number(data.votedCount) || 0,
+          updatedAt: toMillis(data.updatedAt) || Date.now(),
         };
         emit();
       },
@@ -298,12 +312,14 @@ async function ensureFirebaseInitialized() {
       ...defaults,
       updatedAt: fsMod.serverTimestamp(),
     });
-  } else if (settingsSnap.data().schoolName === 'SMA Negeri Nusantara') {
-    await fsMod.setDoc(
-      settingsRef,
-      { schoolName: 'SMPN 1 Bandar Seikijang', updatedAt: fsMod.serverTimestamp() },
-      { merge: true },
-    );
+  } else {
+    const existing = settingsSnap.data();
+    const patch = {};
+    if (existing.schoolName === 'SMA Negeri Nusantara') patch.schoolName = 'SMPN 1 Bandar Seikijang';
+    if (existing.votingMode !== 'polling' && existing.votingMode !== 'quickcount') patch.votingMode = 'polling';
+    if (Object.keys(patch).length > 0) {
+      await fsMod.setDoc(settingsRef, { ...patch, updatedAt: fsMod.serverTimestamp() }, { merge: true });
+    }
   }
 
   const candSnap = await fsMod.getDocs(fsMod.collection(db, 'candidates'));
@@ -349,10 +365,12 @@ async function initFirebaseMode() {
             !data.schoolName || data.schoolName === 'SMA Negeri Nusantara'
               ? 'SMPN 1 Bandar Seikijang'
               : data.schoolName;
+          const votingMode = data.votingMode === 'quickcount' ? 'quickcount' : 'polling';
           state.settings = {
             ...fallbackSettings,
             ...data,
             schoolName,
+            votingMode,
             updatedAt: toMillis(data.updatedAt) || Date.now(),
           };
         } else {
@@ -526,8 +544,19 @@ export async function updateCandidate(candidateId, data) {
 /**
  * Memeriksa status 1 siswa berdasarkan 10 digit NISN tepat sebelum menampilkan surat suara.
  * Di Firebase hanya memakan 1 document read.
+ * `requiredMode`: 'polling' | 'quickcount' (keduanya saling menonaktifkan).
  */
-export async function lookupVoterForPolling(nisn) {
+export async function lookupVoterForPolling(nisn, requiredMode = 'polling') {
+  const activeMode = state.settings?.votingMode === 'quickcount' ? 'quickcount' : 'polling';
+  if (activeMode !== requiredMode) {
+    return {
+      status: 'mode_disabled',
+      message:
+        requiredMode === 'quickcount'
+          ? 'Fitur Quick Count sedang dinonaktifkan karena Mode Bilik Polling sedang aktif.'
+          : 'Fitur Bilik Polling sedang dinonaktifkan karena Mode Quick Count sedang aktif.',
+    };
+  }
   if (!state.settings?.pollingOpen) {
     return { status: 'closed', message: 'Pemungutan suara sedang ditutup sementara oleh panitia.' };
   }
@@ -538,7 +567,7 @@ export async function lookupVoterForPolling(nisn) {
     if (!voter) {
       return {
         status: 'not_found',
-        message: 'NISN tidak terdaftar dalam Daftar Pemilih Tetap (DPT). Silakan hubungi petugas TPS.',
+        message: 'NISN tidak terdaftar dalam Daftar Pemilih Tetap (DPT). Silakan hubungi panitia.',
       };
     }
     if (voter.hasVoted) {
@@ -550,7 +579,8 @@ export async function lookupVoterForPolling(nisn) {
     return { status: 'eligible', voter: { nisn: voter.nisn, name: voter.name, className: voter.className } };
   }
 
-  if (!state.user) {
+  // Mode Bilik Polling tetap mewajibkan laptop login petugas; Quick Count tidak perlu login petugas
+  if (requiredMode === 'polling' && !state.user) {
     return {
       status: 'unauthorized',
       message: 'Sesi petugas belum aktif. Minta petugas login ulang sebelum membuka bilik.',
@@ -563,7 +593,7 @@ export async function lookupVoterForPolling(nisn) {
     if (!snap.exists()) {
       return {
         status: 'not_found',
-        message: 'NISN tidak terdaftar dalam Daftar Pemilih Tetap (DPT). Silakan hubungi petugas TPS.',
+        message: 'NISN tidak terdaftar dalam Daftar Pemilih Tetap (DPT). Silakan hubungi panitia.',
       };
     }
     const data = snap.data();
@@ -584,10 +614,20 @@ export async function lookupVoterForPolling(nisn) {
 
 /**
  * Mencatat suara secara atomik & rahasia (tanpa menyimpan candidateId pada dokumen siswa).
+ * Memakai FieldValue.increment(1) pada tallies/summary & progress/summary sehingga aman
+ * dipakai di mode Quick Count walaupun showLiveResult / showLiveProgress sedang dimatikan.
  */
-export async function castVote(nisn, candidateId) {
+export async function castVote(nisn, candidateId, requiredMode = 'polling') {
   if (state.mode === 'demo') {
     const db = readDemoDbSync();
+    const activeMode = db.settings.votingMode === 'quickcount' ? 'quickcount' : 'polling';
+    if (activeMode !== requiredMode) {
+      throw new Error(
+        requiredMode === 'quickcount'
+          ? 'Fitur Quick Count sedang dinonaktifkan oleh admin.'
+          : 'Fitur Bilik Polling sedang dinonaktifkan oleh admin.',
+      );
+    }
     if (!db.settings.pollingOpen) {
       throw new Error('Pemungutan suara sedang ditutup oleh panitia.');
     }
@@ -613,15 +653,22 @@ export async function castVote(nisn, candidateId) {
       const tallyRef = fsMod.doc(db, 'tallies', 'summary');
       const progressRef = fsMod.doc(db, 'progress', 'summary');
 
-      const [settingsSnap, voterSnap, candSnap, tallySnap, progressSnap] = await Promise.all([
+      const [settingsSnap, voterSnap, candSnap] = await Promise.all([
         tx.get(settingsRef),
         tx.get(voterRef),
         tx.get(candRef),
-        tx.get(tallyRef),
-        tx.get(progressRef),
       ]);
 
-      if (settingsSnap.exists() && settingsSnap.data().pollingOpen === false) {
+      const cfg = settingsSnap.exists() ? settingsSnap.data() : {};
+      const activeMode = cfg.votingMode === 'quickcount' ? 'quickcount' : 'polling';
+      if (activeMode !== requiredMode) {
+        throw new Error(
+          requiredMode === 'quickcount'
+            ? 'Fitur Quick Count sedang dinonaktifkan oleh admin.'
+            : 'Fitur Bilik Polling sedang dinonaktifkan oleh admin.',
+        );
+      }
+      if (cfg.pollingOpen === false) {
         throw new Error('Pemungutan suara sedang ditutup oleh panitia.');
       }
       if (!voterSnap.exists()) {
@@ -634,28 +681,18 @@ export async function castVote(nisn, candidateId) {
         throw new Error('Kandidat tidak valid.');
       }
 
-      const currentCounts = tallySnap.exists() ? { ...(tallySnap.data().counts || {}) } : {};
-      currentCounts[candidateId] = (Number(currentCounts[candidateId]) || 0) + 1;
-
-      const currentProgress = progressSnap.exists()
-        ? progressSnap.data()
-        : { totalVoters: state.voters.length || 1, votedCount: 0 };
-
       tx.update(voterRef, {
         hasVoted: true,
         votedAt: fsMod.serverTimestamp(),
       });
-      tx.set(tallyRef, { counts: currentCounts, updatedAt: fsMod.serverTimestamp() }, { merge: true });
-      tx.set(
-        progressRef,
-        {
-          totalVoters: Number(currentProgress.totalVoters) || 0,
-          votedCount: (Number(currentProgress.votedCount) || 0) + 1,
-          updatedAt: fsMod.serverTimestamp(),
-        },
-        { merge: true },
-      );
-      tx.set(settingsRef, { updatedAt: fsMod.serverTimestamp() }, { merge: true });
+      tx.update(tallyRef, {
+        [`counts.${candidateId}`]: fsMod.increment(1),
+        updatedAt: fsMod.serverTimestamp(),
+      });
+      tx.update(progressRef, {
+        votedCount: fsMod.increment(1),
+        updatedAt: fsMod.serverTimestamp(),
+      });
     });
   } catch (err) {
     throw new Error(mapFirebaseError(err));

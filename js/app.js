@@ -18,14 +18,16 @@ import {
   requestExitKiosk,
   resetPollingRenderCache,
 } from './views/polling.js';
+import { renderQuickCountView, resetQuickCountRenderCache } from './views/quick-count.js';
 import { initAdminView, renderAdminView } from './views/admin.js';
 
-const ROUTES = ['dashboard', 'polling', 'admin'];
+const ROUTES = ['dashboard', 'polling', 'quick-count', 'admin'];
 let currentRoute = 'dashboard';
 
 const viewEls = {
   dashboard: document.getElementById('view-dashboard'),
   polling: document.getElementById('view-polling'),
+  'quick-count': document.getElementById('view-quick-count'),
   admin: document.getElementById('view-admin'),
 };
 
@@ -56,10 +58,32 @@ function updateHeader(state) {
     badgeLabel.textContent = 'Mode Demo Lokal';
   }
 
+  const isQuickCount = state.settings?.votingMode === 'quickcount';
   document.querySelectorAll('.nav-link[data-route]').forEach((link) => {
-    if (link.dataset.route === currentRoute) link.setAttribute('aria-current', 'page');
+    const r = link.dataset.route;
+    if (r === currentRoute) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
+
+    const inactive =
+      (r === 'polling' && isQuickCount) ||
+      (r === 'quick-count' && !isQuickCount);
+    link.classList.toggle('nav-link--inactive', inactive);
+    if (inactive) {
+      link.title =
+        r === 'polling'
+          ? 'Mode Bilik Polling sedang nonaktif (Quick Count aktif)'
+          : 'Mode Quick Count sedang nonaktif (Bilik Polling aktif)';
+    } else {
+      link.removeAttribute('title');
+    }
   });
+}
+
+function syncOfflineBanner() {
+  const banner = document.getElementById('offline-banner');
+  if (!banner) return;
+  const isFirebase = getState().mode === 'firebase';
+  banner.hidden = !isFirebase || navigator.onLine !== false;
 }
 
 function renderActiveView(state) {
@@ -68,11 +92,14 @@ function renderActiveView(state) {
     viewEls[r].hidden = r !== currentRoute;
   }
   updateHeader(state);
+  syncOfflineBanner();
 
   if (currentRoute === 'dashboard') {
     renderDashboardView(viewEls.dashboard, state);
   } else if (currentRoute === 'polling') {
     renderPollingView(viewEls.polling, state);
+  } else if (currentRoute === 'quick-count') {
+    renderQuickCountView(viewEls['quick-count'], state);
   } else if (currentRoute === 'admin') {
     renderAdminView(viewEls.admin, state);
   }
@@ -94,6 +121,9 @@ function handleRouteChange() {
   currentRoute = target;
   if (changed && currentRoute === 'polling') {
     resetPollingRenderCache();
+  }
+  if (changed && currentRoute === 'quick-count') {
+    resetQuickCountRenderCache();
   }
   renderActiveView(getState());
   if (changed && !isKioskActive()) {
@@ -153,6 +183,8 @@ async function bootstrap() {
   currentRoute = parseRouteFromHash();
 
   window.addEventListener('hashchange', handleRouteChange);
+  window.addEventListener('online', syncOfflineBanner);
+  window.addEventListener('offline', syncOfflineBanner);
   window.addEventListener('beforeunload', (e) => {
     if (isKioskActive()) {
       e.preventDefault();

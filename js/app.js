@@ -1,7 +1,8 @@
 /**
  * Titik masuk aplikasi PEMIRA OSIS 2027.
  * Mengatur routing berbasis hash (aman di subpath GitHub Pages),
- * penguncian rute saat bilik polling aktif, status header, dan siklus store.
+ * pembaruan judul halaman SPA, penguncian rute saat Mode Bilik Suara aktif,
+ * status header, dan siklus store.
  */
 
 import { getState, initStore, setVotersSubscriptionActive, subscribe } from './store.js';
@@ -17,23 +18,38 @@ import {
   renderPollingView,
   requestExitKiosk,
   resetPollingRenderCache,
-} from './views/polling.js';
-import { renderQuickCountView, resetQuickCountRenderCache } from './views/quick-count.js';
+} from './views/bilik-suara.js';
+import { renderEvotingView, resetEvotingRenderCache } from './views/e-voting.js';
 import { initAdminView, renderAdminView } from './views/admin.js';
 
-const ROUTES = ['dashboard', 'polling', 'quick-count', 'admin'];
+const ROUTES = ['dashboard', 'bilik-suara', 'e-voting', 'admin'];
+const ROUTE_TITLES = {
+  dashboard: 'Beranda',
+  'bilik-suara': 'Bilik Suara',
+  'e-voting': 'E-Voting',
+  admin: 'Panel Admin',
+};
+
 let currentRoute = 'dashboard';
 
 const viewEls = {
   dashboard: document.getElementById('view-dashboard'),
-  polling: document.getElementById('view-polling'),
-  'quick-count': document.getElementById('view-quick-count'),
+  'bilik-suara': document.getElementById('view-bilik-suara'),
+  'e-voting': document.getElementById('view-e-voting'),
   admin: document.getElementById('view-admin'),
 };
 
 function parseRouteFromHash() {
   const raw = (window.location.hash || '#/dashboard').replace(/^#\/?/, '').split('?')[0].toLowerCase();
+  if (raw === 'polling') return 'bilik-suara';
   return ROUTES.includes(raw) ? raw : 'dashboard';
+}
+
+function updateDocumentTitle(state) {
+  const period = state.settings?.period || '2027';
+  const school = state.settings?.schoolName || 'SMPN 1 Bandar Seikijang';
+  const pageLabel = ROUTE_TITLES[currentRoute] || 'Beranda';
+  document.title = `${pageLabel} | PEMIRA OSIS ${period} — ${school}`;
 }
 
 function updateHeader(state) {
@@ -49,6 +65,7 @@ function updateHeader(state) {
   titleEl.textContent = `PEMIRA OSIS ${period}`;
   schoolEl.textContent = school;
   footerCopy.textContent = `Panitia Pemilihan OSIS Periode ${period} · ${school}.`;
+  updateDocumentTitle(state);
 
   if (state.mode === 'firebase') {
     badge.className = 'status-pill status-pill--live';
@@ -58,15 +75,15 @@ function updateHeader(state) {
     badgeLabel.textContent = 'Mode Demo Lokal';
   }
 
-  const isQuickCount = state.settings?.votingMode === 'quickcount';
+  const isEvoting = state.settings?.votingMode === 'evoting';
   document.querySelectorAll('.nav-link[data-route]').forEach((link) => {
     const r = link.dataset.route;
     if (r === currentRoute) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
 
     const hideLink =
-      (r === 'polling' && isQuickCount) ||
-      (r === 'quick-count' && !isQuickCount);
+      (r === 'bilik-suara' && isEvoting) ||
+      (r === 'e-voting' && !isEvoting);
     link.hidden = hideLink;
   });
 }
@@ -88,10 +105,10 @@ function renderActiveView(state) {
 
   if (currentRoute === 'dashboard') {
     renderDashboardView(viewEls.dashboard, state);
-  } else if (currentRoute === 'polling') {
-    renderPollingView(viewEls.polling, state);
-  } else if (currentRoute === 'quick-count') {
-    renderQuickCountView(viewEls['quick-count'], state);
+  } else if (currentRoute === 'bilik-suara') {
+    renderPollingView(viewEls['bilik-suara'], state);
+  } else if (currentRoute === 'e-voting') {
+    renderEvotingView(viewEls['e-voting'], state);
   } else if (currentRoute === 'admin') {
     renderAdminView(viewEls.admin, state);
   }
@@ -101,8 +118,8 @@ function handleRouteChange() {
   const target = parseRouteFromHash();
 
   // Cegah siswa meninggalkan bilik suara melalui tombol Back browser atau sunting hash URL
-  if (isKioskActive() && target !== 'polling') {
-    history.replaceState(null, '', '#/polling');
+  if (isKioskActive() && target !== 'bilik-suara') {
+    history.replaceState(null, '', '#/bilik-suara');
     requestExitKiosk(() => {
       window.location.hash = `#/${target}`;
     });
@@ -111,11 +128,11 @@ function handleRouteChange() {
 
   const changed = target !== currentRoute;
   currentRoute = target;
-  if (changed && currentRoute === 'polling') {
+  if (changed && currentRoute === 'bilik-suara') {
     resetPollingRenderCache();
   }
-  if (changed && currentRoute === 'quick-count') {
-    resetQuickCountRenderCache();
+  if (changed && currentRoute === 'e-voting') {
+    resetEvotingRenderCache();
   }
   renderActiveView(getState());
   if (changed && !isKioskActive()) {
@@ -138,7 +155,6 @@ function initHeaderFullscreenToggle() {
     const active = Boolean(document.fullscreenElement);
     btn.setAttribute('aria-pressed', String(active));
     btn.setAttribute('aria-label', active ? 'Keluar layar penuh' : 'Masuk layar penuh');
-    btn.title = active ? 'Keluar Layar Penuh' : 'Layar Penuh';
     if (iconEnter) iconEnter.hidden = active;
     if (iconExit) iconExit.hidden = !active;
   };

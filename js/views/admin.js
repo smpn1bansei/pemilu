@@ -87,7 +87,7 @@ function getSortedClasses(voters) {
 }
 
 function getSortedVoters(voters) {
-  return [...voters].sort((a, b) => {
+  return voters.toSorted((a, b) => {
     const cls = (a.className || '').localeCompare(b.className || '', 'id', { numeric: true });
     return cls !== 0 ? cls : (a.name || '').localeCompare(b.name || '', 'id');
   });
@@ -704,49 +704,49 @@ function buildAdminShell(state) {
   };
 
   const applyVotingModeSwitch = async (targetMode) => {
-    const swPolling = refs.sw_mode_polling;
-    const swQc = refs.sw_mode_quickcount;
-    swPolling.disabled = true;
-    swQc.disabled = true;
+    const swBilik = refs.sw_mode_bilik;
+    const swEvoting = refs.sw_mode_evoting;
+    swBilik.disabled = true;
+    swEvoting.disabled = true;
     try {
       await updateSettings({ votingMode: targetMode });
       showToast(
-        targetMode === 'quickcount'
-          ? 'Mode Quick Count diaktifkan (Mode Bilik Polling otomatis dinonaktifkan).'
-          : 'Mode Bilik Polling diaktifkan (Mode Quick Count otomatis dinonaktifkan).',
+        targetMode === 'evoting'
+          ? 'Mode E-Voting diaktifkan (Mode Bilik Suara otomatis dinonaktifkan).'
+          : 'Mode Bilik Suara diaktifkan (Mode E-Voting otomatis dinonaktifkan).',
         { variant: 'success' },
       );
     } catch (err) {
-      const prevMode = getState().settings?.votingMode === 'quickcount' ? 'quickcount' : 'polling';
-      swPolling.checked = prevMode === 'polling';
-      swQc.checked = prevMode === 'quickcount';
+      const prevMode = getState().settings?.votingMode === 'evoting' ? 'evoting' : 'bilik';
+      swBilik.checked = prevMode === 'bilik';
+      swEvoting.checked = prevMode === 'evoting';
       showToast(err.message, { variant: 'error' });
     } finally {
-      swPolling.disabled = false;
-      swQc.disabled = false;
+      swBilik.disabled = false;
+      swEvoting.disabled = false;
     }
   };
 
-  refs.activeModeBadge = el('span', { className: 'badge badge--brand' }, 'Mode Aktif: Bilik Polling');
+  refs.activeModeBadge = el('span', { className: 'badge badge--brand' }, 'Mode Aktif: Bilik Suara');
 
-  refs.sw_mode_quickcount = el('input', {
+  refs.sw_mode_evoting = el('input', {
     type: 'checkbox',
-    id: 'sw-mode-quickcount',
+    id: 'sw-mode-evoting',
     switch: true,
     onChange: () => {
-      const nextMode = refs.sw_mode_quickcount.checked ? 'quickcount' : 'polling';
-      refs.sw_mode_polling.checked = nextMode === 'polling';
+      const nextMode = refs.sw_mode_evoting.checked ? 'evoting' : 'bilik';
+      refs.sw_mode_bilik.checked = nextMode === 'bilik';
       applyVotingModeSwitch(nextMode);
     },
   });
 
-  refs.sw_mode_polling = el('input', {
+  refs.sw_mode_bilik = el('input', {
     type: 'checkbox',
-    id: 'sw-mode-polling',
+    id: 'sw-mode-bilik',
     switch: true,
     onChange: () => {
-      const nextMode = refs.sw_mode_polling.checked ? 'polling' : 'quickcount';
-      refs.sw_mode_quickcount.checked = nextMode === 'quickcount';
+      const nextMode = refs.sw_mode_bilik.checked ? 'bilik' : 'evoting';
+      refs.sw_mode_evoting.checked = nextMode === 'evoting';
       applyVotingModeSwitch(nextMode);
     },
   });
@@ -880,22 +880,22 @@ function buildAdminShell(state) {
             { className: 'switch-row' },
             el(
               'label',
-              { className: 'switch-row-copy', for: 'sw-mode-quickcount' },
-              el('strong', null, 'Aktifkan Fitur Quick Count'),
-              el('span', null, 'Tanpa layar penuh & tanpa PIN pengawas. Siswa ketik NISN lalu langsung memilih (otomatis menonaktifkan Polling).'),
+              { className: 'switch-row-copy', for: 'sw-mode-evoting' },
+              el('strong', null, 'Aktifkan Mode E-Voting'),
+              el('span', null, 'Tanpa layar penuh & tanpa PIN pengawas. Siswa ketik 10 digit NISN lalu langsung memilih (otomatis menonaktifkan Mode Bilik Suara).'),
             ),
-            refs.sw_mode_quickcount,
+            refs.sw_mode_evoting,
           ),
           el(
             'div',
             { className: 'switch-row' },
             el(
               'label',
-              { className: 'switch-row-copy', for: 'sw-mode-polling' },
-              el('strong', null, 'Aktifkan Mode Bilik Polling (Full Screen + PIN)'),
-              el('span', null, 'Mode bilik suara terkunci layar penuh dengan PIN petugas (otomatis menonaktifkan Quick Count).'),
+              { className: 'switch-row-copy', for: 'sw-mode-bilik' },
+              el('strong', null, 'Aktifkan Mode Bilik Suara (Full Screen + PIN)'),
+              el('span', null, 'Mode bilik suara terkunci layar penuh dengan PIN petugas (otomatis menonaktifkan Mode E-Voting).'),
             ),
-            refs.sw_mode_polling,
+            refs.sw_mode_bilik,
           ),
         ),
         makeSwitch(
@@ -1159,7 +1159,7 @@ function buildAdminShell(state) {
           refs.classRecapGrid,
         ),
       ),
-      el('div', { className: 'filters-bar' }, refs.voterSearch, refs.classFilter, refs.statusFilter, refs.pageSizeSelect),
+      el('search', { className: 'filters-bar', 'aria-label': 'Pencarian dan filter data siswa' }, refs.voterSearch, refs.classFilter, refs.statusFilter, refs.pageSizeSelect),
       el(
         'div',
         { tabindex: '0', role: 'region', 'aria-labelledby': 'voters-table-caption', className: 'table-wrapper' },
@@ -1200,7 +1200,7 @@ function buildAdminShell(state) {
         'div',
         { className: 'section-header', style: { marginBottom: '0' } },
         el('h2', { className: 'section-title' }, 'Tampilan Informasi Kandidat'),
-        el('span', { className: 'small-text muted' }, 'Berlaku di Beranda, Bilik Polling, dan Quick Count.'),
+        el('span', { className: 'small-text muted' }, 'Berlaku di Beranda, Bilik Suara, dan E-Voting.'),
       ),
       el(
         'div',
@@ -1371,7 +1371,16 @@ function buildAdminShell(state) {
           'Isi 18 Siswa Contoh',
         ),
       ),
-      el('pre', { className: 'code-block' }, el('code', null, FIRESTORE_RULES_SNIPPET)),
+      el(
+        'pre',
+        {
+          className: 'code-block',
+          tabindex: '0',
+          role: 'region',
+          'aria-label': 'Aturan keamanan Firestore Rules',
+        },
+        el('code', null, FIRESTORE_RULES_SNIPPET),
+      ),
     ),
   );
 
@@ -1426,7 +1435,7 @@ function buildAdminShell(state) {
     }),
   );
 
-  refs.headerQuickLink = el('a', { href: '#/polling', className: 'btn btn--secondary' }, 'Buka Polling');
+  refs.headerModeLink = el('a', { href: '#/bilik-suara', className: 'btn btn--secondary' }, 'Buka Bilik Suara');
 
   return el(
     'div',
@@ -1438,7 +1447,7 @@ function buildAdminShell(state) {
       el(
         'div',
         { className: 'row-wrap' },
-        refs.headerQuickLink,
+        refs.headerModeLink,
         el(
           'button',
           {
@@ -1495,19 +1504,19 @@ function updateAdminTally(state) {
 function updateSettingsFields(state) {
   const s = state.settings;
   if (!s || !refs.sw_showLiveResult) return;
-  const isQc = s.votingMode === 'quickcount';
-  if (refs.sw_mode_quickcount && !refs.sw_mode_quickcount.disabled) {
-    refs.sw_mode_quickcount.checked = isQc;
+  const isEvoting = s.votingMode === 'evoting';
+  if (refs.sw_mode_evoting && !refs.sw_mode_evoting.disabled) {
+    refs.sw_mode_evoting.checked = isEvoting;
   }
-  if (refs.sw_mode_polling && !refs.sw_mode_polling.disabled) {
-    refs.sw_mode_polling.checked = !isQc;
+  if (refs.sw_mode_bilik && !refs.sw_mode_bilik.disabled) {
+    refs.sw_mode_bilik.checked = !isEvoting;
   }
   if (refs.activeModeBadge) {
-    refs.activeModeBadge.textContent = isQc ? 'Mode Aktif: Quick Count' : 'Mode Aktif: Bilik Polling';
+    refs.activeModeBadge.textContent = isEvoting ? 'Mode Aktif: E-Voting' : 'Mode Aktif: Bilik Suara';
   }
-  if (refs.headerQuickLink) {
-    refs.headerQuickLink.href = isQc ? '#/quick-count' : '#/polling';
-    refs.headerQuickLink.textContent = isQc ? 'Buka Quick Count' : 'Buka Polling';
+  if (refs.headerModeLink) {
+    refs.headerModeLink.href = isEvoting ? '#/e-voting' : '#/bilik-suara';
+    refs.headerModeLink.textContent = isEvoting ? 'Buka E-Voting' : 'Buka Bilik Suara';
   }
   if (!refs.sw_showLiveResult.disabled) refs.sw_showLiveResult.checked = Boolean(s.showLiveResult);
   if (!refs.sw_showLiveProgress.disabled) refs.sw_showLiveProgress.checked = Boolean(s.showLiveProgress);
@@ -1650,7 +1659,12 @@ function updateVotersTable(state) {
             el(
               'div',
               { className: 'table-actions' },
-              el('button', { type: 'button', className: 'btn btn--ghost btn--sm', onClick: () => openVoterDialog(v) }, 'Edit'),
+              el(
+                'button',
+                { type: 'button', className: 'btn btn--ghost btn--sm', onClick: () => openVoterDialog(v) },
+                'Edit ',
+                el('span', { className: 'visually-hidden' }, v.name),
+              ),
               el(
                 'button',
                 {
@@ -1673,7 +1687,8 @@ function updateVotersTable(state) {
                     }
                   },
                 },
-                'Hapus',
+                'Hapus ',
+                el('span', { className: 'visually-hidden' }, v.name),
               ),
             ),
           ),
@@ -1733,7 +1748,7 @@ function updateCandidatesSection(state) {
         el(
           'div',
           { className: 'cand-media' },
-          el('img', { src: photo, alt: `Foto Paslon ${num}` }),
+          el('img', { src: photo, alt: `Pasangan Calon ${num}: ${cand.ketuaName} dan ${cand.wakilName}`, width: '640', height: '420' }),
           el('span', { className: 'cand-number-chip tabular' }, num),
         ),
         el(

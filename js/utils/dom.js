@@ -556,7 +556,9 @@ export function openManifestoDialog(candidate, { showTagline = true } = {}) {
       { className: 'confirm-cand-box', style: { '--cand-accent': accent } },
       el('img', {
         src: sanitizeImageUrl(candidate.photoUrl, ''),
-        alt: `Foto Pasangan Calon ${num}`,
+        alt: `Pasangan Calon ${num}: ${candidate.ketuaName} dan ${candidate.wakilName}`,
+        width: '112',
+        height: '74',
       }),
       el(
         'div',
@@ -603,7 +605,7 @@ export function openManifestoDialog(candidate, { showTagline = true } = {}) {
 }
 
 /**
- * Dialog konfirmasi suara bersama untuk Mode Bilik Polling dan Mode Quick Count.
+ * Dialog konfirmasi suara bersama untuk Mode Bilik Suara dan Mode E-Voting.
  * Memastikan tidak ada listener ganda, tombol terkunci saat submit, dan returnValue selalu direset.
  */
 let voteConfirmWired = false;
@@ -669,7 +671,12 @@ export function openVoteConfirmDialog(candidate, fallbackPhotoUrl, onConfirm) {
     el(
       'div',
       { className: 'confirm-cand-box', style: { '--cand-accent': accent } },
-      el('img', { src: photo, alt: `Foto Pasangan Calon ${num}` }),
+      el('img', {
+        src: photo,
+        alt: `Pasangan Calon ${num}: ${candidate.ketuaName} dan ${candidate.wakilName}`,
+        width: '112',
+        height: '74',
+      }),
       el(
         'div',
         { className: 'cand-pair' },

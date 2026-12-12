@@ -10,7 +10,7 @@
 import {
   castVote,
   getState,
-  lookupVoterForPolling,
+  lookupVoterForVoting,
   signIn,
   verifyKioskPin,
 } from '../store.js';
@@ -127,7 +127,7 @@ function handleChooseBallotCandidate(candidate) {
   const accent = sanitizeHexColor(candidate.accentColor, '#1d4ed8');
   const fallbackPhoto = getDefaultPhotoForNumber(candidate.number, accent);
   openVoteConfirmDialog(candidate, fallbackPhoto, async () => {
-    await castVote(activeVoter.nisn, candidate.id, 'polling');
+    await castVote(activeVoter.nisn, candidate.id, 'bilik');
     // Hapus referensi pemilih seketika agar tidak tersisa di memori UI
     activeVoter = null;
     transitionToThanks();
@@ -324,7 +324,7 @@ function buildOfficerAuthCard() {
   );
 }
 
-function buildPollingDisabledCard(state) {
+function buildBilikDisabledCard(state) {
   const lockIcon = createSvgIcon(
     [
       { tag: 'rect', x: '4', y: '11', width: '16', height: '10', rx: '2' },
@@ -342,23 +342,23 @@ function buildPollingDisabledCard(state) {
       el(
         'div',
         { className: 'row-between' },
-        el('span', { className: 'badge' }, 'Bilik Polling Nonaktif'),
-        el('span', { className: 'badge badge--brand' }, 'Mode Aktif: Quick Count'),
+        el('span', { className: 'badge' }, 'Bilik Suara Nonaktif'),
+        el('span', { className: 'badge badge--brand' }, 'Mode Aktif: E-Voting'),
       ),
       el(
         'div',
         { className: 'sealed-panel' },
         el('div', { className: 'sealed-icon' }, lockIcon),
-        el('h1', { style: { fontSize: '1.35rem', margin: '0' } }, 'Mode Bilik Polling Sedang Dinonaktifkan'),
+        el('h1', { style: { fontSize: '1.35rem', margin: '0' } }, 'Mode Bilik Suara Sedang Dinonaktifkan'),
         el(
           'p',
           null,
-          'Saat ini panitia sedang mengaktifkan fitur Quick Count (tanpa layar penuh & tanpa PIN). Untuk mengaktifkan kembali bilik polling, ubah pengaturan di Panel Admin.',
+          'Saat ini panitia sedang mengaktifkan Mode E-Voting (tanpa layar penuh & tanpa PIN). Untuk mengaktifkan kembali bilik suara, ubah pengaturan di Panel Admin.',
         ),
         el(
           'div',
           { className: 'row-wrap', style: { marginTop: '0.65rem', justifyContent: 'center' } },
-          el('a', { href: '#/quick-count', className: 'btn btn--primary' }, 'Buka Menu Quick Count'),
+          el('a', { href: '#/e-voting', className: 'btn btn--primary' }, 'Buka Menu E-Voting'),
           el('a', { href: '#/dashboard', className: 'btn btn--secondary' }, 'Kembali ke Beranda'),
           state.user ? el('a', { href: '#/admin', className: 'btn btn--ghost' }, 'Ubah di Admin') : null,
         ),
@@ -390,10 +390,10 @@ function buildLauncherCard(state) {
         { className: 'row-between' },
         el('span', { className: 'badge badge--brand' }, 'Layar Siaga Petugas'),
         settings.pollingOpen
-          ? el('span', { className: 'badge badge--success' }, 'Polling Dibuka')
-          : el('span', { className: 'badge badge--warn' }, 'Polling Sedang Ditutup'),
+          ? el('span', { className: 'badge badge--success' }, 'Pemilihan Dibuka')
+          : el('span', { className: 'badge badge--warn' }, 'Pemilihan Sedang Ditutup'),
       ),
-      el('h1', { style: { fontSize: '1.7rem', marginBottom: '0' } }, 'Bilik Pemungutan Suara'),
+      el('h1', { style: { fontSize: '1.7rem', marginBottom: '0' } }, 'Mode Bilik Suara'),
       el(
         'p',
         { className: 'muted', style: { marginBottom: '0' } },
@@ -436,7 +436,7 @@ function buildLauncherCard(state) {
           onClick: startKiosk,
         },
         fsIcon,
-        'Aktifkan Mode Full Screen & Mulai Polling',
+        'Aktifkan Mode Full Screen & Mulai Bilik Suara',
       ),
       el(
         'p',
@@ -489,7 +489,6 @@ function buildNisnStage(state) {
     minlength: '10',
     maxlength: '10',
     pattern: '[0-9]{10}',
-    placeholder: '0091234510',
     enterkeyhint: 'go',
     required: true,
     'aria-describedby': 'kiosk-nisn-hint kiosk-nisn-counter',
@@ -541,7 +540,7 @@ function buildNisnStage(state) {
     submitBtn.textContent = 'Memeriksa NISN…';
 
     try {
-      const result = await lookupVoterForPolling(nisn, 'polling');
+      const result = await lookupVoterForVoting(nisn, 'bilik');
       lookupBusy = false;
       submitBtn.disabled = false;
       submitBtn.textContent = 'Lanjutkan ke Surat Suara';
@@ -620,11 +619,11 @@ function buildNisnStage(state) {
     }),
     el('h1', null, 'Masukkan NISN Anda'),
     el('p', { className: 'muted', style: { marginBottom: '0' } }, settings.title || 'Pemilihan OSIS 2027'),
-    settings.votingMode !== 'polling'
+    settings.votingMode !== 'bilik'
       ? el(
           'div',
           { className: 'inline-alert inline-alert--warn', style: { marginTop: '1rem', textAlign: 'start' }, role: 'alert' },
-          'Mode Bilik Polling baru saja dinonaktifkan oleh admin karena Mode Quick Count sedang aktif. Petugas dapat keluar lewat tombol Keluar Bilik (PIN).',
+          'Mode Bilik Suara baru saja dinonaktifkan oleh admin karena Mode E-Voting sedang aktif. Petugas dapat keluar lewat tombol Keluar Bilik (PIN).',
         )
       : !settings.pollingOpen
         ? el(
@@ -707,6 +706,8 @@ function buildBallotStage(state) {
             el('img', {
               src: photo,
               alt: `Pasangan Calon nomor urut ${num}: ${cand.ketuaName} dan ${cand.wakilName}`,
+              width: '640',
+              height: '420',
             }),
             el('span', { className: 'cand-number-chip tabular' }, num),
           ),
@@ -743,7 +744,8 @@ function buildBallotStage(state) {
                       className: 'btn btn--ghost btn--sm btn--block',
                       onClick: () => openManifestoDialog(cand, { showTagline }),
                     },
-                    'Lihat Visi & Misi',
+                    'Lihat Visi & Misi ',
+                    el('span', { className: 'visually-hidden' }, `Paslon ${num}`),
                   )
                 : null,
               el(
@@ -863,12 +865,12 @@ export function renderPollingView(container, state, force = false) {
     return;
   }
 
-  const pollingModeActive = state.settings.votingMode !== 'quickcount';
-  const needsAuth = pollingModeActive && state.mode === 'firebase' && !state.user;
+  const bilikModeActive = state.settings.votingMode !== 'evoting';
+  const needsAuth = bilikModeActive && state.mode === 'firebase' && !state.user;
   const candSig = state.candidates.map((c) => `${c.id}:${c.ketuaName}:${c.wakilName}`).join('|');
   const renderKey = JSON.stringify({
     kioskActive,
-    pollingModeActive,
+    bilikModeActive,
     needsAuth,
     step,
     nisn: activeVoter?.nisn || '',
@@ -893,8 +895,8 @@ export function renderPollingView(container, state, force = false) {
   lastRenderKey = renderKey;
 
   if (!kioskActive) {
-    if (!pollingModeActive) {
-      container.replaceChildren(buildPollingDisabledCard(state));
+    if (!bilikModeActive) {
+      container.replaceChildren(buildBilikDisabledCard(state));
       return;
     }
     container.replaceChildren(needsAuth ? buildOfficerAuthCard() : buildLauncherCard(state));

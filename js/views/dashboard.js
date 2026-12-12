@@ -74,7 +74,7 @@ function buildProgressSection(state) {
 
   return el(
     'section',
-    { className: 'card', 'aria-label': 'Live Progress Partisipasi' },
+    { className: 'card' },
     header,
     el(
       'div',
@@ -146,6 +146,8 @@ function buildCandidateCard(candidate, { showVotes, showTagline, showManifesto, 
       el('img', {
         src: photo,
         alt: `Pasangan Calon nomor urut ${num}: ${candidate.ketuaName} dan ${candidate.wakilName}`,
+        width: '640',
+        height: '420',
         loading: 'lazy',
       }),
       el('span', { className: 'cand-number-chip tabular', 'aria-label': `Nomor urut ${num}` }, num),
@@ -201,7 +203,8 @@ function buildCandidateCard(candidate, { showVotes, showTagline, showManifesto, 
                 className: 'btn btn--secondary btn--sm btn--block',
                 onClick: () => openManifestoDialog(candidate, { showTagline }),
               },
-              'Lihat Visi & Misi',
+              'Lihat Visi & Misi ',
+              el('span', { className: 'visually-hidden' }, `Paslon ${num}`),
             ),
           )
         : null,
@@ -221,7 +224,7 @@ function buildResultsSection(state) {
       { className: 'stack-lg' },
       el(
         'section',
-        { className: 'card', 'aria-label': 'Live Result Perolehan Suara' },
+        { className: 'card' },
         el(
           'div',
           { className: 'section-header' },
@@ -242,7 +245,7 @@ function buildResultsSection(state) {
       ),
       el(
         'section',
-        { 'aria-label': 'Daftar Pasangan Calon' },
+        null,
         el(
           'div',
           { className: 'section-header' },
@@ -281,7 +284,7 @@ function buildResultsSection(state) {
 
   return el(
     'section',
-    { className: 'card', 'aria-label': 'Live Result Perolehan Suara' },
+    { className: 'card' },
     el(
       'div',
       { className: 'section-header' },
@@ -336,13 +339,13 @@ export function renderDashboardView(container, state) {
   }
 
   const { settings } = state;
-  const isQuickCount = settings.votingMode === 'quickcount';
+  const isEvoting = settings.votingMode === 'evoting';
   const pollingStatusBadge = settings.pollingOpen
     ? el(
         'span',
         { className: 'status-pill status-pill--live' },
         el('span', { className: 'status-dot', 'aria-hidden': 'true' }),
-        isQuickCount ? 'Quick Count Dibuka' : 'Pemungutan Suara Dibuka',
+        isEvoting ? 'E-Voting Dibuka' : 'Pemungutan Suara Dibuka',
       )
     : el(
         'span',
@@ -384,15 +387,15 @@ export function renderDashboardView(container, state) {
           { className: 'row-wrap' },
           el('span', { className: 'badge badge--brand' }, `Periode ${settings.period || '2027'}`),
           pollingStatusBadge,
-          el('span', { className: 'badge' }, isQuickCount ? 'Mode: Quick Count' : 'Mode: Bilik Polling'),
+          el('span', { className: 'badge' }, isEvoting ? 'Mode: E-Voting' : 'Mode: Bilik Suara'),
         ),
         el('h1', { className: 'hero-title' }, settings.title || 'Pemilihan Ketua & Wakil Ketua OSIS 2027'),
         el(
           'p',
           { className: 'hero-subtitle' },
           `${settings.schoolName || 'SMPN 1 Bandar Seikijang'} · ${
-            isQuickCount
-              ? 'Mode Quick Count aktif — siswa dapat langsung memilih menggunakan 10 digit NISN.'
+            isEvoting
+              ? 'Mode E-Voting aktif — siswa dapat langsung memilih menggunakan 10 digit NISN.'
               : 'Pantauan langsung pemungutan suara di bilik TPS sekolah.'
           }`,
         ),

@@ -294,7 +294,7 @@ export async function downloadVoterTemplate() {
  * Mengekspor laporan lengkap 3 sheet (Rekap Suara, Data Pemilih DPT, Rekap Per Kelas) ke Excel.
  */
 export async function exportElectionReport({ settings, candidates, tallies, voters }) {
-  const sortedCandidates = [...candidates].sort((a, b) => a.number - b.number);
+  const sortedCandidates = candidates.toSorted((a, b) => a.number - b.number);
   const totalVotes = sortedCandidates.reduce((sum, c) => sum + (Number(tallies?.[c.id]) || 0), 0);
   const totalVoters = voters.length;
   const votedCount = voters.filter((v) => v.hasVoted).length;
@@ -324,7 +324,7 @@ export async function exportElectionReport({ settings, candidates, tallies, vote
     }),
   ];
 
-  const sortedVoters = [...voters].sort((a, b) => {
+  const sortedVoters = voters.toSorted((a, b) => {
     const cls = a.className.localeCompare(b.className, 'id', { numeric: true });
     return cls !== 0 ? cls : a.name.localeCompare(b.name, 'id');
   });

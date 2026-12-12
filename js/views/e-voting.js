@@ -1,12 +1,12 @@
 /**
- * Fitur Quick Count (#/quick-count):
- * - Aktif secara eksklusif saat Admin mengaktifkan Quick Count (otomatis menonaktifkan Mode Polling).
- * - Tidak memerlukan mode full screen, tidak memerlukan PIN pengawas, dan tidak wajib login petugas.
+ * Mode E-Voting (#/e-voting):
+ * - Aktif secara eksklusif saat Admin mengaktifkan Mode E-Voting (otomatis menonaktifkan Mode Bilik Suara).
+ * - Tidak memerlukan mode layar penuh, tidak memerlukan PIN pengawas, dan tidak wajib login petugas.
  * - Siswa cukup mengetik 10 digit NISN -> pilih 1 dari 3 kandidat -> konfirmasi -> "Terima kasih telah memilih".
  * - 1 NISN hanya dapat memilih 1 kali saja (dijamin oleh transaksi Firestore + Firestore Rules).
  */
 
-import { castVote, getState, lookupVoterForPolling } from '../store.js';
+import { castVote, getState, lookupVoterForVoting } from '../store.js';
 import { getDefaultPhotoForNumber } from '../data/defaults.js';
 import {
   createSvgIcon,
@@ -44,21 +44,21 @@ function transitionToNisn() {
   step = 'nisn';
   activeVoter = null;
   lastRenderKey = '';
-  if (hostContainer) renderQuickCountView(hostContainer, getState(), true);
+  if (hostContainer) renderEvotingView(hostContainer, getState(), true);
 }
 
 function transitionToThanks() {
   clearThanksTimers();
   step = 'thanks';
   lastRenderKey = '';
-  if (hostContainer) renderQuickCountView(hostContainer, getState(), true);
+  if (hostContainer) renderEvotingView(hostContainer, getState(), true);
 
   const startedAt = Date.now();
   thanksInterval = setInterval(() => {
     const elapsed = Date.now() - startedAt;
     const remainingMs = Math.max(0, THANK_YOU_DURATION_MS - elapsed);
-    const bar = document.getElementById('qc-thanks-countdown-bar');
-    const label = document.getElementById('qc-thanks-countdown-label');
+    const bar = document.getElementById('evoting-thanks-countdown-bar');
+    const label = document.getElementById('evoting-thanks-countdown-label');
     if (bar) bar.style.inlineSize = `${(remainingMs / THANK_YOU_DURATION_MS) * 100}%`;
     if (label) {
       const secs = Math.ceil(remainingMs / 1000);
@@ -89,23 +89,23 @@ function buildInactiveCard(state) {
       el(
         'div',
         { className: 'row-between' },
-        el('span', { className: 'badge' }, 'Quick Count Nonaktif'),
-        el('span', { className: 'badge badge--brand' }, 'Mode Aktif: Bilik Polling'),
+        el('span', { className: 'badge' }, 'E-Voting Nonaktif'),
+        el('span', { className: 'badge badge--brand' }, 'Mode Aktif: Bilik Suara'),
       ),
       el(
         'div',
         { className: 'sealed-panel' },
         el('div', { className: 'sealed-icon' }, lockIcon),
-        el('h1', { style: { fontSize: '1.35rem', margin: '0' } }, 'Mode Quick Count Sedang Dinonaktifkan'),
+        el('h1', { style: { fontSize: '1.35rem', margin: '0' } }, 'Mode E-Voting Sedang Dinonaktifkan'),
         el(
           'p',
           null,
-          'Saat ini panitia sedang mengaktifkan Mode Bilik Polling (Full Screen + PIN). Untuk menggunakan Quick Count, aktifkan switch Quick Count di Panel Admin → Pengaturan.',
+          'Saat ini panitia sedang mengaktifkan Mode Bilik Suara (Full Screen + PIN). Untuk menggunakan Mode E-Voting, aktifkan switch Mode E-Voting di Panel Admin → Pengaturan.',
         ),
         el(
           'div',
           { className: 'row-wrap', style: { marginTop: '0.65rem', justifyContent: 'center' } },
-          el('a', { href: '#/polling', className: 'btn btn--primary' }, 'Buka Menu Polling'),
+          el('a', { href: '#/bilik-suara', className: 'btn btn--primary' }, 'Buka Bilik Suara'),
           el('a', { href: '#/dashboard', className: 'btn btn--secondary' }, 'Kembali ke Beranda'),
           state.user ? el('a', { href: '#/admin', className: 'btn btn--ghost' }, 'Ubah di Admin') : null,
         ),
@@ -114,7 +114,7 @@ function buildInactiveCard(state) {
   );
 }
 
-function buildQuickCountProgressPill(state) {
+function buildEvotingProgressPill(state) {
   if (!state.settings?.showLiveProgress || !state.progress) return null;
   const total = Number(state.progress.totalVoters) || 0;
   const voted = Number(state.progress.votedCount) || 0;
@@ -128,12 +128,12 @@ function buildQuickCountProgressPill(state) {
 function buildNisnStage(state) {
   const { settings, mode } = state;
   const errBox = el('div', { className: 'inline-alert inline-alert--error', hidden: true, role: 'alert' });
-  const counterEl = el('div', { className: 'nisn-counter tabular', id: 'qc-nisn-counter' }, '0 / 10 digit');
+  const counterEl = el('div', { className: 'nisn-counter tabular', id: 'evoting-nisn-counter' }, '0 / 10 digit');
 
   const input = el('input', {
     type: 'text',
-    id: 'qc-nisn-field',
-    name: 'quickCountNisn',
+    id: 'evoting-nisn-field',
+    name: 'evotingNisn',
     className: 'kiosk-nisn-input no-valid-ring',
     inputmode: 'numeric',
     autocomplete: 'off',
@@ -143,10 +143,9 @@ function buildNisnStage(state) {
     minlength: '10',
     maxlength: '10',
     pattern: '[0-9]{10}',
-    placeholder: '0091234510',
     enterkeyhint: 'go',
     required: true,
-    'aria-describedby': 'qc-nisn-hint qc-nisn-counter',
+    'aria-describedby': 'evoting-nisn-hint evoting-nisn-counter',
     'aria-invalid': 'false',
   });
 
@@ -195,7 +194,7 @@ function buildNisnStage(state) {
     submitBtn.textContent = 'Memeriksa NISN…';
 
     try {
-      const result = await lookupVoterForPolling(nisn, 'quickcount');
+      const result = await lookupVoterForVoting(nisn, 'evoting');
       lookupBusy = false;
       submitBtn.disabled = !getState().settings?.pollingOpen;
       submitBtn.textContent = 'Lanjutkan & Pilih Kandidat';
@@ -208,7 +207,7 @@ function buildNisnStage(state) {
       activeVoter = result.voter;
       step = 'ballot';
       lastRenderKey = '';
-      if (hostContainer) renderQuickCountView(hostContainer, getState(), true);
+      if (hostContainer) renderEvotingView(hostContainer, getState(), true);
     } catch (err) {
       lookupBusy = false;
       submitBtn.disabled = !getState().settings?.pollingOpen;
@@ -227,7 +226,7 @@ function buildNisnStage(state) {
 
   const numpad = el(
     'div',
-    { className: 'numpad', id: 'qc-numpad', hidden: !showNumpad, 'aria-label': 'Papan angka layar sentuh' },
+    { className: 'numpad', id: 'evoting-numpad', hidden: !showNumpad, 'aria-label': 'Papan angka layar sentuh' },
     ...['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) =>
       el('button', { type: 'button', className: 'numpad-key', onClick: () => pressKey(d) }, d),
     ),
@@ -260,22 +259,22 @@ function buildNisnStage(state) {
 
   return el(
     'div',
-    { className: 'qc-center-wrap' },
+    { className: 'evoting-center-wrap' },
     el(
       'div',
       { className: 'kiosk-nisn-card' },
       el(
         'div',
         { className: 'row-wrap', style: { justifyContent: 'center', marginBottom: '0.85rem' } },
-        el('span', { className: 'badge badge--brand' }, 'Mode Quick Count'),
-        buildQuickCountProgressPill(state),
+        el('span', { className: 'badge badge--brand' }, 'Mode E-Voting'),
+        buildEvotingProgressPill(state),
       ),
       el('img', {
         src: './logo.png',
         alt: `Logo ${settings.schoolName || 'SMPN 1 Bandar Seikijang'}`,
         className: 'kiosk-logo-emblem',
-        width: '72',
-        height: '72',
+        width: '76',
+        height: '76',
       }),
       el('h1', null, 'Masukkan NISN Anda'),
       el(
@@ -296,8 +295,8 @@ function buildNisnStage(state) {
         el(
           'div',
           { className: 'field' },
-          el('label', { for: 'qc-nisn-field', className: 'visually-hidden' }, 'Nomor Induk Siswa Nasional (10 digit)'),
-          el('span', { id: 'qc-nisn-hint', className: 'hint' }, 'Ketik tepat 10 digit NISN. Setiap siswa hanya dapat memilih satu kali.'),
+          el('label', { for: 'evoting-nisn-field', className: 'visually-hidden' }, 'Nomor Induk Siswa Nasional (10 digit)'),
+          el('span', { id: 'evoting-nisn-hint', className: 'hint' }, 'Ketik tepat 10 digit NISN. Setiap siswa hanya dapat memilih satu kali.'),
           input,
         ),
         counterEl,
@@ -337,7 +336,7 @@ function buildBallotStage(state) {
     const accent = sanitizeHexColor(cand.accentColor, '#1d4ed8');
     const fallbackPhoto = getDefaultPhotoForNumber(cand.number, accent);
     openVoteConfirmDialog(cand, fallbackPhoto, async () => {
-      await castVote(activeVoter.nisn, cand.id, 'quickcount');
+      await castVote(activeVoter.nisn, cand.id, 'evoting');
       activeVoter = null;
       transitionToThanks();
     });
@@ -358,7 +357,7 @@ function buildBallotStage(state) {
           el(
             'div',
             { className: 'row-wrap', style: { marginBottom: '0.2rem' } },
-            el('span', { className: 'badge badge--brand' }, 'Quick Count'),
+            el('span', { className: 'badge badge--brand' }, 'E-Voting'),
             el('span', { className: 'small-text muted' }, `Periode ${settings.period || '2027'}`),
           ),
           el('h1', null, `Selamat datang, ${activeVoter.name}`),
@@ -401,6 +400,8 @@ function buildBallotStage(state) {
               el('img', {
                 src: photo,
                 alt: `Pasangan Calon nomor urut ${num}: ${cand.ketuaName} dan ${cand.wakilName}`,
+                width: '640',
+                height: '420',
               }),
               el('span', { className: 'cand-number-chip tabular' }, num),
             ),
@@ -437,7 +438,8 @@ function buildBallotStage(state) {
                         className: 'btn btn--ghost btn--sm btn--block',
                         onClick: () => openManifestoDialog(cand, { showTagline }),
                       },
-                      'Lihat Visi & Misi',
+                      'Lihat Visi & Misi ',
+                      el('span', { className: 'visually-hidden' }, `Paslon ${num}`),
                     )
                   : null,
                 el(
@@ -464,7 +466,7 @@ function buildThanksStage(state) {
 
   return el(
     'div',
-    { className: 'qc-center-wrap' },
+    { className: 'evoting-center-wrap' },
     el(
       'div',
       { className: 'kiosk-thanks-card', role: 'status', 'aria-live': 'polite' },
@@ -478,11 +480,11 @@ function buildThanksStage(state) {
       el(
         'div',
         { className: 'countdown-track', 'aria-hidden': 'true' },
-        el('div', { id: 'qc-thanks-countdown-bar', className: 'countdown-fill' }),
+        el('div', { id: 'evoting-thanks-countdown-bar', className: 'countdown-fill' }),
       ),
       el(
         'p',
-        { id: 'qc-thanks-countdown-label', className: 'small-text muted tabular', style: { marginBottom: '1.15rem' } },
+        { id: 'evoting-thanks-countdown-label', className: 'small-text muted tabular', style: { marginBottom: '1.15rem' } },
         `Siap untuk pemilih berikutnya dalam ${Math.round(THANK_YOU_DURATION_MS / 1000)} detik…`,
       ),
       el(
@@ -492,7 +494,7 @@ function buildThanksStage(state) {
           'button',
           {
             type: 'button',
-            id: 'btn-qc-next-voter',
+            id: 'btn-evoting-next-voter',
             className: 'btn btn--dark btn--lg',
             onClick: transitionToNisn,
           },
@@ -506,17 +508,17 @@ function buildThanksStage(state) {
   );
 }
 
-export function renderQuickCountView(container, state, force = false) {
+export function renderEvotingView(container, state, force = false) {
   hostContainer = container;
   if (!state.ready || !state.settings) {
     container.replaceChildren(
-      el('div', { className: 'container' }, el('div', { className: 'card muted' }, 'Menyiapkan Quick Count…')),
+      el('div', { className: 'container' }, el('div', { className: 'card muted' }, 'Menyiapkan E-Voting…')),
     );
     return;
   }
 
-  const isQuickCount = state.settings.votingMode === 'quickcount';
-  if (!isQuickCount) {
+  const isEvoting = state.settings.votingMode === 'evoting';
+  if (!isEvoting) {
     clearThanksTimers();
     step = 'nisn';
     activeVoter = null;
@@ -529,7 +531,7 @@ export function renderQuickCountView(container, state, force = false) {
       : '';
 
   const renderKey = JSON.stringify({
-    isQuickCount,
+    isEvoting,
     step,
     nisn: activeVoter?.nisn || '',
     open: Boolean(state.settings.pollingOpen),
@@ -542,7 +544,7 @@ export function renderQuickCountView(container, state, force = false) {
     mode: state.mode,
     candSig,
     // Jangan re-render form NISN saat siswa sedang mengetik jika hanya angka progress berubah
-    progressSig: document.activeElement?.id === 'qc-nisn-field' ? 'typing' : progressSig,
+    progressSig: document.activeElement?.id === 'evoting-nisn-field' ? 'typing' : progressSig,
   });
 
   if (!force && renderKey === lastRenderKey) {
@@ -550,7 +552,7 @@ export function renderQuickCountView(container, state, force = false) {
   }
   lastRenderKey = renderKey;
 
-  if (!isQuickCount) {
+  if (!isEvoting) {
     container.replaceChildren(buildInactiveCard(state));
     return;
   }
@@ -559,14 +561,14 @@ export function renderQuickCountView(container, state, force = false) {
     container.replaceChildren(buildBallotStage(state));
   } else if (step === 'thanks') {
     container.replaceChildren(buildThanksStage(state));
-    requestAnimationFrame(() => document.getElementById('btn-qc-next-voter')?.focus());
+    requestAnimationFrame(() => document.getElementById('btn-evoting-next-voter')?.focus());
   } else {
     container.replaceChildren(buildNisnStage(state));
-    requestAnimationFrame(() => document.getElementById('qc-nisn-field')?.focus());
+    requestAnimationFrame(() => document.getElementById('evoting-nisn-field')?.focus());
   }
 }
 
-export function resetQuickCountRenderCache() {
+export function resetEvotingRenderCache() {
   clearThanksTimers();
   lastRenderKey = '';
 }

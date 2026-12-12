@@ -79,7 +79,7 @@ export async function createDefaultSettings() {
     title: 'Pemilihan Ketua & Wakil Ketua OSIS 2027',
     schoolName: 'SMPN 1 Bandar Seikijang',
     period: '2027',
-    votingMode: 'polling', // 'polling' | 'quickcount' (saling menonaktifkan)
+    votingMode: 'bilik', // 'bilik' | 'evoting' (saling menonaktifkan)
     showLiveResult: true,
     showLiveProgress: true,
     showCandidateTagline: true,
@@ -197,13 +197,13 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/settings/election).data;
     }
 
-    function isQuickCountOpen() {
+    function isEvotingOpen() {
       return electionExists()
         && electionSettings().pollingOpen == true
-        && electionSettings().votingMode == 'quickcount';
+        && electionSettings().votingMode == 'evoting';
     }
 
-    // Pastikan pada mode Quick Count jumlah suara hanya naik tepat +1 pada satu paslon
+    // Pastikan pada Mode E-Voting jumlah suara hanya naik tepat +1 pada satu paslon
     function isValidSingleTallyIncrement() {
       let oldC = resource.data.counts;
       let newC = request.resource.data.counts;
@@ -220,7 +220,7 @@ service cloud.firestore {
         && (n1 - o1) + (n2 - o2) + (n3 - o3) == 1;
     }
 
-    // Metadata pemilihan, mode aktif (polling / quickcount), & toggle tampilan publik
+    // Metadata pemilihan, mode aktif (bilik / evoting), & toggle tampilan publik
     match /settings/election {
       allow read: if true;
       allow write: if isSignedIn();
@@ -236,7 +236,7 @@ service cloud.firestore {
     match /tallies/summary {
       allow get: if isSignedIn() || (electionExists() && electionSettings().showLiveResult == true);
       allow list, create, delete: if isSignedIn();
-      allow update: if isSignedIn() || (isQuickCountOpen() && isValidSingleTallyIncrement());
+      allow update: if isSignedIn() || (isEvotingOpen() && isValidSingleTallyIncrement());
     }
 
     // Progres partisipasi: publik hanya bisa membaca jika showLiveProgress = true
@@ -244,7 +244,7 @@ service cloud.firestore {
       allow get: if isSignedIn() || (electionExists() && electionSettings().showLiveProgress == true);
       allow list, create, delete: if isSignedIn();
       allow update: if isSignedIn() || (
-        isQuickCountOpen()
+        isEvotingOpen()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votedCount', 'updatedAt'])
         && request.resource.data.votedCount is int
         && request.resource.data.votedCount == resource.data.votedCount + 1
@@ -252,12 +252,12 @@ service cloud.firestore {
     }
 
     // Daftar Pemilih Tetap (DPT):
-    // list/create/delete hanya untuk Admin; Quick Count hanya mengizinkan get 1 NISN & hasVoted false -> true
+    // list/create/delete hanya untuk Admin; E-Voting hanya mengizinkan get 1 NISN & hasVoted false -> true
     match /voters/{nisn} {
       allow list, create, delete: if isSignedIn();
-      allow get: if isSignedIn() || isQuickCountOpen();
+      allow get: if isSignedIn() || isEvotingOpen();
       allow update: if isSignedIn() || (
-        isQuickCountOpen()
+        isEvotingOpen()
         && resource.data.hasVoted == false
         && request.resource.data.hasVoted == true
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hasVoted', 'votedAt'])

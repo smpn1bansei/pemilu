@@ -8,16 +8,16 @@ Aplikasi e-voting statis (tanpa perlu proses build) yang dirancang untuk **GitHu
   - Menampilkan **Live Progress** partisipasi pemilih (Total DPT, Sudah Memilih, Belum Memilih, Persentase, dan bilah progres real-time).
   - Menampilkan **Live Result** perolehan suara 3 pasangan calon secara langsung beserta diagram perbandingan.
   - Kedua panel otomatis terbuka/tertutup mengikuti tombol switch di halaman Admin (termasuk dilindungi di level **Firestore Security Rules**).
-- **Menu Polling / Mode Bilik Layar Penuh (`#/polling`)**
+- **Mode Bilik Suara (`#/bilik-suara`)**
   - Layar siaga petugas dengan aktivasi **Full Screen** satu klik.
   - Bilik terkunci dari menu Beranda/Admin; tombol keluar sudut kanan atas maupun tombol *Back* browser dilindungi **PIN Petugas** (bawaan `2027`, tersimpan sebagai hash SHA-256).
-  - Otomatis dinonaktifkan jika Admin mengaktifkan fitur **Quick Count**.
-- **Menu Quick Count (`#/quick-count`)**
-  - Mode pemilihan cepat **tanpa layar penuh** dan **tanpa PIN pengawas** (saling menonaktifkan dengan Mode Bilik Polling melalui pengaturan Admin).
+  - Otomatis dinonaktifkan jika Admin mengaktifkan **Mode E-Voting**.
+- **Mode E-Voting (`#/e-voting`)**
+  - Mode pemilihan langsung **tanpa layar penuh** dan **tanpa PIN pengawas** (saling menonaktifkan dengan Mode Bilik Suara melalui pengaturan Admin).
   - Siswa cukup mengetik **10 digit NISN** → pilih 1 dari 3 pasangan calon → konfirmasi → layar **"Terima kasih telah memilih"** → otomatis siap untuk pemilih berikutnya.
   - **1 NISN tetap hanya bisa memilih 1 kali** dan pilihan bersifat rahasia (dijamin transaksi atomik Firestore + `firestore.rules` tanpa mengekspos daftar 550 siswa).
 - **Halaman Admin (`#/admin`)**
-  - Switch eksklusif **Aktifkan Fitur Quick Count ↔ Aktifkan Mode Bilik Polling**, serta switch **Buka Pemungutan Suara**, **Tampilkan Live Result**, dan **Aktifkan Live Progress**.
+  - Switch eksklusif **Mode E-Voting ↔ Mode Bilik Suara**, serta switch **Buka Pemungutan Suara**, **Tampilkan Live Result**, **Aktifkan Live Progress**, **Tampilkan Slogan Singkat**, dan **Tampilkan Visi & Misi**.
   - **Rekap Partisipasi Per Kelas** (klik kelas untuk langsung melihat siswa yang belum memilih).
   - Pantauan suara internal khusus admin (dengan tombol sembunyikan/tampilkan angka).
   - **Import data siswa dari Excel (`.xlsx`/`.xls`/`.csv`)** dengan pratinjau validasi, opsi otomatis melengkapi `0` di depan jika terpotong Excel (8–9 digit → 10 digit), pemecahan *writeBatch* per 400 dokumen (aman untuk 550+ siswa), serta mempertahankan status siswa yang sudah memilih.
@@ -41,7 +41,8 @@ Aplikasi e-voting statis (tanpa perlu proses build) yang dirancang untuk **GitHu
 │   │   └── print.js       # Generator kartu pemilih A4
 │   └── views/
 │       ├── dashboard.js   # Halaman utama live result & progress
-│       ├── polling.js     # Layar petugas & bilik polling layar penuh
+│       ├── bilik-suara.js # Layar petugas & Mode Bilik Suara layar penuh
+│       ├── e-voting.js    # Mode E-Voting tanpa layar penuh & tanpa PIN
 │       └── admin.js       # Panel administrasi panitia
 ├── firestore.rules        # Aturan keamanan Cloud Firestore
 └── .nojekyll              # Menonaktifkan pemrosesan Jekyll di GitHub Pages

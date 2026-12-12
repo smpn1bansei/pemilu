@@ -290,7 +290,7 @@ h1, h2, h3, h4 {
   display: none;
 }
 
-.qc-center-wrap {
+.evoting-center-wrap {
   display: grid;
   place-items: center;
   padding: 0.5rem 1rem 1.5rem;
@@ -2269,6 +2269,21 @@ dialog::backdrop {
 /* ==========================================================================
    Reduced Motion
    ========================================================================== */
+
+@media (pointer: coarse) {
+  .nav-link,
+  .btn,
+  .icon-btn,
+  .fs-icon-btn,
+  .tablist button {
+    min-block-size: 44px;
+  }
+
+  .icon-btn,
+  .fs-icon-btn {
+    min-inline-size: 44px;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,

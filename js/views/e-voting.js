@@ -296,7 +296,7 @@ function buildNisnStage(state) {
           'div',
           { className: 'field' },
           el('label', { for: 'evoting-nisn-field', className: 'visually-hidden' }, 'Nomor Induk Siswa Nasional (10 digit)'),
-          el('span', { id: 'evoting-nisn-hint', className: 'hint' }, 'Ketik tepat 10 digit NISN. Setiap siswa hanya dapat memilih satu kali.'),
+          el('span', { id: 'evoting-nisn-hint', className: 'hint' }, 'Ketik tepat 10 digit NISN.'),
           input,
         ),
         counterEl,

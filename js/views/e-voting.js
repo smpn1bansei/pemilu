@@ -152,7 +152,7 @@ function buildNisnStage(state) {
   const submitBtn = el(
     'button',
     { type: 'submit', className: 'btn btn--primary btn--xl btn--block', disabled: !settings.pollingOpen },
-    'Lanjutkan & Pilih Kandidat',
+    'Lanjutkan',
   );
 
   const syncCounter = () => {
